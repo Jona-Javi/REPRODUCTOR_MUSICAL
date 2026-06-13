@@ -1,0 +1,371 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using PROYECTO_REPRODUCTOR_MUSICAL.ModelosGraficos;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace PROYECTO_REPRODUCTOR_MUSICAL
+{
+    public partial class Reproductor_Musical : Form
+    {
+        // lista pública de elementos gráficos (nombre requerido)
+        private List<IAnimable> elementosGraficos = new List<IAnimable>();
+
+        private BarraEspectro espectro;
+        private List<Particula> particulas = new List<Particula>();
+
+        // Simulación y control de reproducción
+        private bool isPlaying = false;
+        private int songElapsedMs = 0; // tiempo simulado en milisegundos
+        private readonly int tickIntervalMs = 16; // 16ms ~ 60FPS
+
+        // Volumen simulado
+        private int volumen = 0;
+        private double tSim = 0.0;
+        private Random rng = new Random();
+
+        // MCI-based playback (winmm) to avoid WPF references
+        [DllImport("winmm.dll", EntryPoint = "mciSendStringA")]
+        private static extern int mciSendString(string lpstrCommand, StringBuilder lpstrReturnString, int uReturnLength, IntPtr hwndCallback);
+
+        private const string audioAlias = "MediaFile";
+        private string audioFilePath = null;
+
+        // Core Audio meter (COM) para obtener nivel real de reproducción
+        private IAudioMeterInformation audioMeter = null;
+        private bool audioLoaded = false;
+
+        public Reproductor_Musical()
+        {
+            InitializeComponent();
+
+            // Asegurar intervalo y asociar Tick
+            timer1.Interval = tickIntervalMs;
+            timer1.Tick += Timer1_Tick;
+
+            // Inicializar controles explícitos (nombres exactos solicitados)
+            cmbModos.Items.Clear();
+            cmbModos.Items.AddRange(new object[] { "Espectro", "Partículas" });
+            cmbModos.SelectedIndex = 0;
+            cmbModos.SelectedIndexChanged += CmbModos_SelectedIndexChanged;
+
+            // TrackBar rango 0..100 para volumen (visual)
+            trackBar1.Minimum = 0;
+            trackBar1.Maximum = 100;
+
+            // Preparar objetos gráficos
+            espectro = new BarraEspectro(40);
+            for (int i = 0; i < 60; i++)
+            {
+                particulas.Add(new Particula(pictureBox1.Width > 0 ? pictureBox1.Width : 400,
+                                              pictureBox1.Height > 0 ? pictureBox1.Height : 200));
+            }
+
+            // Inicialmente cargar el modo seleccionado
+            UpdateElementosPorModo();
+
+            // Habilitar doble buffer para evitar parpadeo
+            EnableDoubleBuffering(pictureBox1);
+
+            // Asociar paint
+            pictureBox1.Paint += PictureBox1_Paint;
+
+            // Asociar botones (asegurar nombres del diseñador: button1..button4)
+            button1.Click += BtnCargar_Click; // Cargar
+            button2.Click += BtnPlay_Click;   // Play
+            button3.Click += BtnPausa_Click;  // Pausa
+            button4.Click += BtnStop_Click;   // Stop
+
+            // Inicializar tiempo en 00:00
+            songElapsedMs = 0;
+            txtTiempo.Text = FormatTime(songElapsedMs);
+
+            // Iniciar timer para refrescar (aunque en pausa no avanzará tiempo)
+            timer1.Start();
+        }
+
+        // ==================================================================
+        // Botones
+        // ==================================================================
+        private void BtnCargar_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new OpenFileDialog())
+            {
+                dlg.Filter = "Audio files|*.mp3;*.wav;*.wma;*.aac;*.m4a;*.flac|All files|*.*";
+                dlg.Title = "Cargar pista";
+                if (dlg.ShowDialog() == DialogResult.OK)
+                {
+                    try
+                    {
+                        // Cerrar previamente abierto
+                        if (audioLoaded)
+                        {
+                            mciSendString($"close {audioAlias}", null, 0, IntPtr.Zero);
+                            audioLoaded = false;
+                        }
+
+                        // Abrir archivo con MCI
+                        var openCmd = $"open \"{dlg.FileName}\" alias {audioAlias}";
+                        int res = mciSendString(openCmd, null, 0, IntPtr.Zero);
+                        if (res != 0)
+                        {
+                            MessageBox.Show("No se pudo abrir el archivo de audio mediante MCI.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            return;
+                        }
+                        audioFilePath = dlg.FileName;
+                        audioLoaded = true;
+
+                        // Inicializar medidor de audio del endpoint predeterminado
+                        InitAudioMeter();
+
+                        // Preparar UI y estado
+                        isPlaying = false;
+                        txtTiempo.Text = "00:00";
+                        elementosGraficos.Clear();
+                        UpdateElementosPorModo();
+
+                        MessageBox.Show("Pista cargada: " + dlg.FileName, "Cargar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Error al cargar audio: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+            }
+        }
+
+        private void BtnPlay_Click(object sender, EventArgs e)
+        {
+            // Reproducir audio real y activar animaciones
+            if (!audioLoaded)
+            {
+                MessageBox.Show("Primero cargue una pista.", "Play", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Reiniciar posición al inicio y reproducir via MCI
+            mciSendString($"seek {audioAlias} to start", null, 0, IntPtr.Zero);
+            mciSendString($"play {audioAlias}", null, 0, IntPtr.Zero);
+            isPlaying = true;
+            if (elementosGraficos.Count == 0) UpdateElementosPorModo();
+        }
+
+        private void BtnPausa_Click(object sender, EventArgs e)
+        {
+            if (audioLoaded)
+            {
+                mciSendString($"pause {audioAlias}", null, 0, IntPtr.Zero);
+            }
+            isPlaying = false;
+        }
+
+        private void BtnStop_Click(object sender, EventArgs e)
+        {
+            if (audioLoaded)
+            {
+                mciSendString($"stop {audioAlias}", null, 0, IntPtr.Zero);
+                mciSendString($"seek {audioAlias} to start", null, 0, IntPtr.Zero);
+            }
+
+            isPlaying = false;
+            txtTiempo.Text = "00:00";
+
+            elementosGraficos.Clear();
+            pictureBox1.Invalidate();
+        }
+
+        // ==================================================================
+        // Modo seleccionado
+        // ==================================================================
+        private void CmbModos_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            UpdateElementosPorModo();
+        }
+
+        private void UpdateElementosPorModo()
+        {
+            elementosGraficos.Clear();
+            if (cmbModos.SelectedIndex == 0)
+            {
+                elementosGraficos.Add(espectro);
+            }
+            else
+            {
+                elementosGraficos.AddRange(particulas);
+            }
+        }
+
+        // ==================================================================
+        // Timer: controla simulación de volumen y tiempo
+        // ==================================================================
+        private void Timer1_Tick(object sender, EventArgs e)
+        {
+            // Si está reproduciendo, avanzar tiempo y animaciones
+            if (isPlaying)
+            {
+                // Actualizar texto de tiempo real desde el MediaPlayer
+                // Obtener posición real via MCI
+                if (audioLoaded)
+                {
+                    try
+                    {
+                        var sb = new StringBuilder(128);
+                        mciSendString($"status {audioAlias} position", sb, sb.Capacity, IntPtr.Zero);
+                        int ms = 0;
+                        int.TryParse(sb.ToString(), out ms);
+                        txtTiempo.Text = string.Format("{0:00}:{1:00}", ms / 60000, (ms / 1000) % 60);
+                    }
+                    catch
+                    {
+                        txtTiempo.Text = "00:00";
+                    }
+                }
+
+                // Obtener volumen real del endpoint de audio (peak 0..1)
+                float peak = 0f;
+                try
+                {
+                    if (audioMeter != null)
+                    {
+                        audioMeter.GetPeakValue(out peak);
+                    }
+                }
+                catch
+                {
+                    peak = 0f;
+                }
+
+                // Mapear a 0..100
+                volumen = (int)Math.Round(Math.Max(0f, Math.Min(1f, peak)) * 100.0);
+
+                // Actualizar elementos animables con valor real
+                espectro.Actualizar(volumen);
+                foreach (var p in particulas) p.Actualizar(volumen);
+            }
+
+            // Actualizar visual del trackbar (si existe)
+            if (trackBar1 != null)
+            {
+                trackBar1.Value = Math.Max(trackBar1.Minimum, Math.Min(trackBar1.Maximum, volumen));
+            }
+
+            // Forzar repintado (aunque esté en pausa, mantiene la vista)
+            pictureBox1.Invalidate();
+        }
+
+        // ==================================================================
+        // Paint
+        // ==================================================================
+        private void PictureBox1_Paint(object sender, PaintEventArgs e)
+        {
+            GraphicsContext.Current = e.Graphics;
+            GraphicsContext.CanvasSize = pictureBox1.ClientSize;
+
+            e.Graphics.Clear(Color.Black);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            // Dibujar elementos actuales
+            foreach (var el in elementosGraficos)
+            {
+                el.Dibujar();
+            }
+
+            // HUD: Volumen y tiempo de la canción (mm:ss)
+            using (var f = new Font("Segoe UI", 9f))
+            using (var brush = new SolidBrush(Color.FromArgb(220, 255, 255, 255)))
+            {
+                e.Graphics.DrawString($"Volumen: {volumen}", f, brush, 6, 6);
+                e.Graphics.DrawString($"Tiempo: {FormatTime(songElapsedMs)}", f, brush, 6, 24);
+            }
+
+            GraphicsContext.Current = null;
+        }
+
+        // ==================================================================
+        // Helpers
+        // ==================================================================
+        private static string FormatTime(int ms)
+        {
+            int totalSeconds = ms / 1000;
+            int minutes = totalSeconds / 60;
+            int seconds = totalSeconds % 60;
+            return string.Format("{0:00}:{1:00}", minutes, seconds);
+        }
+
+        private void EnableDoubleBuffering(Control ctrl)
+        {
+            var prop = typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (prop != null)
+            {
+                prop.SetValue(ctrl, true, null);
+            }
+        }
+
+        // Inicializa el medidor de audio (IAudioMeterInformation) usando Core Audio APIs via COM
+        private void InitAudioMeter()
+        {
+            try
+            {
+                // CLSID de MMDeviceEnumerator
+                var enumerator = new MMDeviceEnumerator() as IMMDeviceEnumerator;
+                IMMDevice device;
+                enumerator.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia, out device);
+
+                Guid IID_IAudioMeterInformation = typeof(IAudioMeterInformation).GUID;
+                object obj;
+                device.Activate(ref IID_IAudioMeterInformation, 0, IntPtr.Zero, out obj);
+                audioMeter = obj as IAudioMeterInformation;
+            }
+            catch
+            {
+                audioMeter = null;
+            }
+        }
+
+        #region CoreAudio COM interop declarations
+
+        private enum EDataFlow { eRender = 0, eCapture = 1, eAll = 2 }
+        private enum ERole { eConsole = 0, eMultimedia = 1, eCommunications = 2 }
+
+        [ComImport]
+        [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+        private class MMDeviceEnumerator { }
+
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+        private interface IMMDeviceEnumerator
+        {
+            int NotImpl1();
+            [PreserveSig]
+            int GetDefaultAudioEndpoint(EDataFlow dataFlow, ERole role, out IMMDevice ppDevice);
+            // others not implemented
+        }
+
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+        private interface IMMDevice
+        {
+            [PreserveSig]
+            int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+            // others not implemented
+        }
+
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064")]
+        private interface IAudioMeterInformation
+        {
+            [PreserveSig]
+            int GetPeakValue(out float pfPeak);
+            // others not implemented
+        }
+
+        #endregion
+    }
+}
