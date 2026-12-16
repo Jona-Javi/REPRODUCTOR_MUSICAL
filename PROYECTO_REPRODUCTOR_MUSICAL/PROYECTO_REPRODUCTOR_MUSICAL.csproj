@@ -9,6 +9,7 @@
     <RootNamespace>PROYECTO_REPRODUCTOR_MUSICAL</RootNamespace>
     <AssemblyName>PROYECTO_REPRODUCTOR_MUSICAL</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <RuntimeIdentifiers>win;win-x86;win-x64</RuntimeIdentifiers>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
@@ -42,22 +43,29 @@
     <Reference Include="System.Deployment" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Numerics" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Calculos_Matematicos\Transformaciones.cs" />
-    <Compile Include="ModelosGraficos\BarraEspectro.cs" />
-    <Compile Include="ModelosGraficos\Circulo_Geometrico.cs" />
-    <Compile Include="ModelosGraficos\IEfecto.cs" />
-    <Compile Include="ModelosGraficos\Particula.cs" />
-    <Compile Include="Reproductor_Musical.cs">
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Modelos\AlgoritmosGraficos.cs" />
+    <Compile Include="Modelos\AnalizadorAudio.cs" />
+    <Compile Include="Modelos\MarcoAudio.cs" />
+    <Compile Include="Modelos\ModeloReproductorAudio.cs" />
+    <Compile Include="Controladores\ControladorReproductor.cs" />
+    <Compile Include="Controladores\InicioAplicacion.cs" />
+    <Compile Include="Vistas\VistaReproductor.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Reproductor_Musical.Designer.cs">
-      <DependentUpon>Reproductor_Musical.cs</DependentUpon>
+    <Compile Include="Vistas\VistaReproductor.Designer.cs">
+      <DependentUpon>VistaReproductor.cs</DependentUpon>
     </Compile>
-    <Compile Include="Program.cs" />
+    <Compile Include="Vistas\ControlVisualizador.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
@@ -68,9 +76,6 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <EmbeddedResource Include="Reproductor_Musical.resx">
-      <DependentUpon>Reproductor_Musical.cs</DependentUpon>
-    </EmbeddedResource>
     <None Include="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
@@ -83,26 +88,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
-  </ItemGroup>
-  <ItemGroup />
-  <ItemGroup>
-    <COMReference Include="AxWMPLib">
-      <Guid>{6BF52A50-394A-11D3-B153-00C04F79FAA6}</Guid>
-      <VersionMajor>1</VersionMajor>
-      <VersionMinor>0</VersionMinor>
-      <Lcid>0</Lcid>
-      <WrapperTool>aximp</WrapperTool>
-      <Isolated>False</Isolated>
-    </COMReference>
-    <COMReference Include="WMPLib">
-      <Guid>{6BF52A50-394A-11D3-B153-00C04F79FAA6}</Guid>
-      <VersionMajor>1</VersionMajor>
-      <VersionMinor>0</VersionMinor>
-      <Lcid>0</Lcid>
-      <WrapperTool>tlbimp</WrapperTool>
-      <Isolated>False</Isolated>
-      <EmbedInteropTypes>True</EmbedInteropTypes>
-    </COMReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

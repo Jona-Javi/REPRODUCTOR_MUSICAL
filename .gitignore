@@ -1,0 +1,14 @@
+# Visual Studio / .NET build artifacts and local user caches
+.vs/
+**/bin/
+**/obj/
+packages/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.cache
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
