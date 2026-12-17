@@ -19,6 +19,8 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
         private System.Windows.Forms.Label etiquetaPista;
         private System.Windows.Forms.Label etiquetaNombrePista;
         private System.Windows.Forms.Label etiquetaDuracionPista;
+        private System.Windows.Forms.Label etiquetaLista;
+        private System.Windows.Forms.ListBox listaReproduccion;
         private System.Windows.Forms.Label etiquetaModo;
         private System.Windows.Forms.Label etiquetaPaleta;
         private System.Windows.Forms.Label etiquetaAnalisis;
@@ -30,7 +32,11 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
         private System.Windows.Forms.Label etiquetaPorcentajeVolumen;
         private System.Windows.Forms.Label etiquetaEstadoSenal;
         private System.Windows.Forms.Button botonAbrir;
+        private System.Windows.Forms.Button botonCarpeta;
+        private System.Windows.Forms.Button botonTema;
+        private System.Windows.Forms.Button botonAnterior;
         private System.Windows.Forms.Button botonReproducir;
+        private System.Windows.Forms.Button botonSiguiente;
         private System.Windows.Forms.Button botonPausar;
         private System.Windows.Forms.Button botonDetener;
         private System.Windows.Forms.ComboBox selectorModo;
@@ -52,6 +58,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.distribucionPrincipal = new System.Windows.Forms.TableLayoutPanel();
             this.distribucionContenido = new System.Windows.Forms.TableLayoutPanel();
             this.panelCabecera = new System.Windows.Forms.Panel();
+            this.botonTema = new System.Windows.Forms.Button();
             this.etiquetaEstado = new System.Windows.Forms.Label();
             this.etiquetaSubtitulo = new System.Windows.Forms.Label();
             this.etiquetaMarca = new System.Windows.Forms.Label();
@@ -62,7 +69,10 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.etiquetaPaleta = new System.Windows.Forms.Label();
             this.selectorModo = new System.Windows.Forms.ComboBox();
             this.etiquetaModo = new System.Windows.Forms.Label();
+            this.botonCarpeta = new System.Windows.Forms.Button();
             this.botonAbrir = new System.Windows.Forms.Button();
+            this.listaReproduccion = new System.Windows.Forms.ListBox();
+            this.etiquetaLista = new System.Windows.Forms.Label();
             this.etiquetaDuracionPista = new System.Windows.Forms.Label();
             this.etiquetaNombrePista = new System.Windows.Forms.Label();
             this.etiquetaPista = new System.Windows.Forms.Label();
@@ -77,9 +87,11 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.etiquetaTiempo = new System.Windows.Forms.Label();
             this.barraProgreso = new System.Windows.Forms.ProgressBar();
             this.controlesReproduccion = new System.Windows.Forms.FlowLayoutPanel();
+            this.botonAnterior = new System.Windows.Forms.Button();
             this.botonDetener = new System.Windows.Forms.Button();
             this.botonPausar = new System.Windows.Forms.Button();
             this.botonReproducir = new System.Windows.Forms.Button();
+            this.botonSiguiente = new System.Windows.Forms.Button();
             this.etiquetaEstadoSenal = new System.Windows.Forms.Label();
             this.etiquetaVolumen = new System.Windows.Forms.Label();
             this.controlVolumen = new System.Windows.Forms.TrackBar();
@@ -117,7 +129,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             // distribucionContenido
             // 
             this.distribucionContenido.ColumnCount = 2;
-            this.distribucionContenido.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 285F));
+            this.distribucionContenido.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 305F));
             this.distribucionContenido.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.distribucionContenido.Controls.Add(this.panelLateral, 0, 0);
             this.distribucionContenido.Controls.Add(this.panelEscenario, 1, 0);
@@ -133,6 +145,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             // panelCabecera
             // 
             this.panelCabecera.BackColor = System.Drawing.Color.FromArgb(17, 24, 39);
+            this.panelCabecera.Controls.Add(this.botonTema);
             this.panelCabecera.Controls.Add(this.etiquetaEstado);
             this.panelCabecera.Controls.Add(this.etiquetaSubtitulo);
             this.panelCabecera.Controls.Add(this.etiquetaMarca);
@@ -142,6 +155,23 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.panelCabecera.Name = "panelCabecera";
             this.panelCabecera.Size = new System.Drawing.Size(1360, 78);
             this.panelCabecera.TabIndex = 0;
+            // 
+            // botonTema
+            // 
+            this.botonTema.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.botonTema.BackColor = System.Drawing.Color.FromArgb(24, 33, 51);
+            this.botonTema.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.botonTema.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(44, 58, 78);
+            this.botonTema.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(36, 48, 69);
+            this.botonTema.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.botonTema.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
+            this.botonTema.ForeColor = System.Drawing.Color.FromArgb(235, 241, 249);
+            this.botonTema.Location = new System.Drawing.Point(916, 22);
+            this.botonTema.Name = "botonTema";
+            this.botonTema.Size = new System.Drawing.Size(144, 34);
+            this.botonTema.TabIndex = 3;
+            this.botonTema.Text = "Tema claro";
+            this.botonTema.UseVisualStyleBackColor = false;
             // 
             // etiquetaEstado
             // 
@@ -187,7 +217,10 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.panelLateral.Controls.Add(this.etiquetaPaleta);
             this.panelLateral.Controls.Add(this.selectorModo);
             this.panelLateral.Controls.Add(this.etiquetaModo);
+            this.panelLateral.Controls.Add(this.botonCarpeta);
             this.panelLateral.Controls.Add(this.botonAbrir);
+            this.panelLateral.Controls.Add(this.listaReproduccion);
+            this.panelLateral.Controls.Add(this.etiquetaLista);
             this.panelLateral.Controls.Add(this.etiquetaDuracionPista);
             this.panelLateral.Controls.Add(this.etiquetaNombrePista);
             this.panelLateral.Controls.Add(this.etiquetaPista);
@@ -197,59 +230,64 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.panelLateral.Margin = new System.Windows.Forms.Padding(0);
             this.panelLateral.Name = "panelLateral";
             this.panelLateral.Padding = new System.Windows.Forms.Padding(20);
-            this.panelLateral.Size = new System.Drawing.Size(285, 656);
+            this.panelLateral.Size = new System.Drawing.Size(305, 656);
             this.panelLateral.TabIndex = 1;
             // 
             // etiquetaDetalleAnalisis
             // 
+            this.etiquetaDetalleAnalisis.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.etiquetaDetalleAnalisis.AutoSize = false;
             this.etiquetaDetalleAnalisis.BackColor = System.Drawing.Color.Transparent;
-            this.etiquetaDetalleAnalisis.Font = new System.Drawing.Font("Segoe UI", 8.25F);
+            this.etiquetaDetalleAnalisis.Font = new System.Drawing.Font("Segoe UI", 8F);
             this.etiquetaDetalleAnalisis.ForeColor = System.Drawing.Color.FromArgb(151, 165, 185);
-            this.etiquetaDetalleAnalisis.Location = new System.Drawing.Point(20, 485);
+            this.etiquetaDetalleAnalisis.Location = new System.Drawing.Point(20, 540);
             this.etiquetaDetalleAnalisis.Name = "etiquetaDetalleAnalisis";
-            this.etiquetaDetalleAnalisis.Size = new System.Drawing.Size(242, 130);
-            this.etiquetaDetalleAnalisis.TabIndex = 10;
-            this.etiquetaDetalleAnalisis.Text = "FFT radix-2 · 2.048 muestras\n48 bandas logarítmicas · análisis mono\nAlgoritmos gráficos 2D y 3D propios\n\nAtajos: Espacio (Play/Pausa)\n1–8 (Modos) · P (Paleta) · ←/→ (±5s)";
+            this.etiquetaDetalleAnalisis.Size = new System.Drawing.Size(265, 102);
+            this.etiquetaDetalleAnalisis.TabIndex = 13;
+            this.etiquetaDetalleAnalisis.Text = "FFT radix-2 · 2.048 muestras · 48 bandas\nAlgoritmos gráficos 2D y 3D propios\n\nAtajos: Espacio (Play/Pausa) · T (Tema)\n1–8 (Modos) · P (Paleta) · ←/→ (±5s)";
             // 
             // etiquetaAnalisis
             // 
+            this.etiquetaAnalisis.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.etiquetaAnalisis.AutoSize = true;
             this.etiquetaAnalisis.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.etiquetaAnalisis.ForeColor = System.Drawing.Color.FromArgb(78, 227, 205);
-            this.etiquetaAnalisis.Location = new System.Drawing.Point(20, 458);
+            this.etiquetaAnalisis.Location = new System.Drawing.Point(20, 518);
             this.etiquetaAnalisis.Name = "etiquetaAnalisis";
             this.etiquetaAnalisis.Size = new System.Drawing.Size(187, 19);
-            this.etiquetaAnalisis.TabIndex = 9;
+            this.etiquetaAnalisis.TabIndex = 12;
             this.etiquetaAnalisis.Text = "ANÁLISIS EN TIEMPO REAL";
             // 
             // selectorPaleta
             // 
+            this.selectorPaleta.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.selectorPaleta.BackColor = System.Drawing.Color.FromArgb(24, 33, 51);
             this.selectorPaleta.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.selectorPaleta.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.selectorPaleta.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.selectorPaleta.ForeColor = System.Drawing.Color.White;
             this.selectorPaleta.FormattingEnabled = true;
-            this.selectorPaleta.Items.AddRange(new object[] { "Aurora", "Atardecer", "Monocromo" });
-            this.selectorPaleta.Location = new System.Drawing.Point(20, 407);
+            this.selectorPaleta.Items.AddRange(new object[] { "Espectro Neón", "Aurora Boreal", "Atardecer", "Ciberpunk", "Océano", "Fuego", "Prisma Pastel", "Monocromo" });
+            this.selectorPaleta.Location = new System.Drawing.Point(20, 476);
             this.selectorPaleta.Name = "selectorPaleta";
-            this.selectorPaleta.Size = new System.Drawing.Size(235, 28);
-            this.selectorPaleta.TabIndex = 8;
+            this.selectorPaleta.Size = new System.Drawing.Size(265, 28);
+            this.selectorPaleta.TabIndex = 11;
             // 
             // etiquetaPaleta
             // 
+            this.etiquetaPaleta.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.etiquetaPaleta.AutoSize = true;
             this.etiquetaPaleta.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.etiquetaPaleta.ForeColor = System.Drawing.Color.FromArgb(151, 165, 185);
-            this.etiquetaPaleta.Location = new System.Drawing.Point(20, 382);
+            this.etiquetaPaleta.Location = new System.Drawing.Point(20, 454);
             this.etiquetaPaleta.Name = "etiquetaPaleta";
             this.etiquetaPaleta.Size = new System.Drawing.Size(121, 19);
-            this.etiquetaPaleta.TabIndex = 7;
+            this.etiquetaPaleta.TabIndex = 10;
             this.etiquetaPaleta.Text = "PALETA DE COLOR";
             // 
             // selectorModo
             // 
+            this.selectorModo.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.selectorModo.BackColor = System.Drawing.Color.FromArgb(24, 33, 51);
             this.selectorModo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.selectorModo.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -257,69 +295,118 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.selectorModo.ForeColor = System.Drawing.Color.White;
             this.selectorModo.FormattingEnabled = true;
             this.selectorModo.Items.AddRange(new object[] { "Espectro de frecuencias", "Forma de onda", "Geometría reactiva", "Curva Bézier", "Curva B-Spline", "Recorte gráfico", "Wireframe 3D", "Flood Fill" });
-            this.selectorModo.Location = new System.Drawing.Point(20, 325);
+            this.selectorModo.Location = new System.Drawing.Point(20, 414);
             this.selectorModo.Name = "selectorModo";
-            this.selectorModo.Size = new System.Drawing.Size(235, 28);
-            this.selectorModo.TabIndex = 6;
+            this.selectorModo.Size = new System.Drawing.Size(265, 28);
+            this.selectorModo.TabIndex = 9;
             // 
             // etiquetaModo
             // 
+            this.etiquetaModo.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.etiquetaModo.AutoSize = true;
             this.etiquetaModo.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.etiquetaModo.ForeColor = System.Drawing.Color.FromArgb(151, 165, 185);
-            this.etiquetaModo.Location = new System.Drawing.Point(20, 300);
+            this.etiquetaModo.Location = new System.Drawing.Point(20, 392);
             this.etiquetaModo.Name = "etiquetaModo";
             this.etiquetaModo.Size = new System.Drawing.Size(108, 19);
-            this.etiquetaModo.TabIndex = 5;
+            this.etiquetaModo.TabIndex = 8;
             this.etiquetaModo.Text = "VISUALIZACIÓN";
+            // 
+            // botonCarpeta
+            // 
+            this.botonCarpeta.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.botonCarpeta.BackColor = System.Drawing.Color.FromArgb(24, 33, 51);
+            this.botonCarpeta.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.botonCarpeta.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(44, 58, 78);
+            this.botonCarpeta.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(36, 48, 69);
+            this.botonCarpeta.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.botonCarpeta.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
+            this.botonCarpeta.ForeColor = System.Drawing.Color.White;
+            this.botonCarpeta.Location = new System.Drawing.Point(157, 344);
+            this.botonCarpeta.Name = "botonCarpeta";
+            this.botonCarpeta.Size = new System.Drawing.Size(128, 34);
+            this.botonCarpeta.TabIndex = 7;
+            this.botonCarpeta.Text = "Cargar carpeta";
+            this.botonCarpeta.UseVisualStyleBackColor = false;
             // 
             // botonAbrir
             // 
+            this.botonAbrir.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.botonAbrir.BackColor = System.Drawing.Color.FromArgb(31, 48, 69);
             this.botonAbrir.Cursor = System.Windows.Forms.Cursors.Hand;
             this.botonAbrir.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(53, 78, 103);
             this.botonAbrir.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(38, 60, 82);
             this.botonAbrir.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.botonAbrir.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.botonAbrir.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
             this.botonAbrir.ForeColor = System.Drawing.Color.FromArgb(78, 227, 205);
-            this.botonAbrir.Location = new System.Drawing.Point(20, 222);
+            this.botonAbrir.Location = new System.Drawing.Point(20, 344);
             this.botonAbrir.Name = "botonAbrir";
-            this.botonAbrir.Size = new System.Drawing.Size(235, 44);
-            this.botonAbrir.TabIndex = 4;
-            this.botonAbrir.Text = "＋   Abrir archivo de audio";
+            this.botonAbrir.Size = new System.Drawing.Size(128, 34);
+            this.botonAbrir.TabIndex = 6;
+            this.botonAbrir.Text = "+ Agregar pistas";
             this.botonAbrir.UseVisualStyleBackColor = false;
+            // 
+            // listaReproduccion
+            // 
+            this.listaReproduccion.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.listaReproduccion.BackColor = System.Drawing.Color.FromArgb(22, 30, 47);
+            this.listaReproduccion.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.listaReproduccion.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.listaReproduccion.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
+            this.listaReproduccion.Font = new System.Drawing.Font("Segoe UI", 8.75F);
+            this.listaReproduccion.ForeColor = System.Drawing.Color.White;
+            this.listaReproduccion.FormattingEnabled = true;
+            this.listaReproduccion.IntegralHeight = false;
+            this.listaReproduccion.ItemHeight = 30;
+            this.listaReproduccion.Location = new System.Drawing.Point(20, 146);
+            this.listaReproduccion.Name = "listaReproduccion";
+            this.listaReproduccion.Size = new System.Drawing.Size(265, 188);
+            this.listaReproduccion.TabIndex = 5;
+            // 
+            // etiquetaLista
+            // 
+            this.etiquetaLista.AutoSize = true;
+            this.etiquetaLista.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.etiquetaLista.ForeColor = System.Drawing.Color.FromArgb(151, 165, 185);
+            this.etiquetaLista.Location = new System.Drawing.Point(20, 124);
+            this.etiquetaLista.Name = "etiquetaLista";
+            this.etiquetaLista.Size = new System.Drawing.Size(156, 19);
+            this.etiquetaLista.TabIndex = 4;
+            this.etiquetaLista.Text = "LISTA DE REPRODUCCIÓN";
             // 
             // etiquetaDuracionPista
             // 
             this.etiquetaDuracionPista.AutoSize = true;
-            this.etiquetaDuracionPista.Font = new System.Drawing.Font("Segoe UI", 8.5F);
+            this.etiquetaDuracionPista.Font = new System.Drawing.Font("Segoe UI", 8.25F);
             this.etiquetaDuracionPista.ForeColor = System.Drawing.Color.FromArgb(151, 165, 185);
-            this.etiquetaDuracionPista.Location = new System.Drawing.Point(20, 177);
+            this.etiquetaDuracionPista.Location = new System.Drawing.Point(20, 96);
             this.etiquetaDuracionPista.Name = "etiquetaDuracionPista";
-            this.etiquetaDuracionPista.Size = new System.Drawing.Size(128, 20);
+            this.etiquetaDuracionPista.Size = new System.Drawing.Size(128, 19);
             this.etiquetaDuracionPista.TabIndex = 3;
             this.etiquetaDuracionPista.Text = "MP3 o WAV · listo";
             // 
             // etiquetaNombrePista
             // 
             this.etiquetaNombrePista.AutoEllipsis = true;
-            this.etiquetaNombrePista.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.etiquetaNombrePista.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.etiquetaNombrePista.ForeColor = System.Drawing.Color.White;
-            this.etiquetaNombrePista.Location = new System.Drawing.Point(20, 133);
-            this.etiquetaNombrePista.MaximumSize = new System.Drawing.Size(235, 40);
+            this.etiquetaNombrePista.Location = new System.Drawing.Point(20, 56);
+            this.etiquetaNombrePista.MaximumSize = new System.Drawing.Size(265, 38);
             this.etiquetaNombrePista.Name = "etiquetaNombrePista";
-            this.etiquetaNombrePista.Size = new System.Drawing.Size(235, 40);
+            this.etiquetaNombrePista.Size = new System.Drawing.Size(265, 38);
             this.etiquetaNombrePista.TabIndex = 2;
             this.etiquetaNombrePista.Text = "Ninguna pista cargada";
             // 
             // etiquetaPista
             // 
             this.etiquetaPista.AutoSize = true;
-            this.etiquetaPista.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.etiquetaPista.Font = new System.Drawing.Font("Segoe UI", 7.75F, System.Drawing.FontStyle.Bold);
             this.etiquetaPista.ForeColor = System.Drawing.Color.FromArgb(151, 165, 185);
-            this.etiquetaPista.Location = new System.Drawing.Point(20, 107);
+            this.etiquetaPista.Location = new System.Drawing.Point(20, 36);
             this.etiquetaPista.Name = "etiquetaPista";
-            this.etiquetaPista.Size = new System.Drawing.Size(91, 19);
+            this.etiquetaPista.Size = new System.Drawing.Size(91, 18);
             this.etiquetaPista.TabIndex = 1;
             this.etiquetaPista.Text = "PISTA ACTUAL";
             // 
@@ -328,7 +415,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.etiquetaSeccion.AutoSize = true;
             this.etiquetaSeccion.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.etiquetaSeccion.ForeColor = System.Drawing.Color.FromArgb(78, 227, 205);
-            this.etiquetaSeccion.Location = new System.Drawing.Point(20, 76);
+            this.etiquetaSeccion.Location = new System.Drawing.Point(20, 14);
             this.etiquetaSeccion.Name = "etiquetaSeccion";
             this.etiquetaSeccion.Size = new System.Drawing.Size(116, 19);
             this.etiquetaSeccion.TabIndex = 0;
@@ -441,9 +528,11 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             // 
             // controlesReproduccion
             // 
+            this.controlesReproduccion.Controls.Add(this.botonAnterior);
             this.controlesReproduccion.Controls.Add(this.botonDetener);
             this.controlesReproduccion.Controls.Add(this.botonPausar);
             this.controlesReproduccion.Controls.Add(this.botonReproducir);
+            this.controlesReproduccion.Controls.Add(this.botonSiguiente);
             this.controlesReproduccion.Controls.Add(this.etiquetaEstadoSenal);
             this.controlesReproduccion.Controls.Add(this.etiquetaVolumen);
             this.controlesReproduccion.Controls.Add(this.controlVolumen);
@@ -457,6 +546,23 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.controlesReproduccion.TabIndex = 2;
             this.controlesReproduccion.WrapContents = false;
             // 
+            // botonAnterior
+            // 
+            this.botonAnterior.BackColor = System.Drawing.Color.FromArgb(24, 33, 51);
+            this.botonAnterior.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.botonAnterior.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(44, 58, 78);
+            this.botonAnterior.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(36, 48, 69);
+            this.botonAnterior.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.botonAnterior.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
+            this.botonAnterior.ForeColor = System.Drawing.Color.White;
+            this.botonAnterior.Location = new System.Drawing.Point(3, 8);
+            this.botonAnterior.Margin = new System.Windows.Forms.Padding(3, 3, 8, 3);
+            this.botonAnterior.Name = "botonAnterior";
+            this.botonAnterior.Size = new System.Drawing.Size(42, 38);
+            this.botonAnterior.TabIndex = 0;
+            this.botonAnterior.Text = "|◀";
+            this.botonAnterior.UseVisualStyleBackColor = false;
+            // 
             // botonDetener
             // 
             this.botonDetener.BackColor = System.Drawing.Color.FromArgb(24, 33, 51);
@@ -466,11 +572,11 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.botonDetener.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.botonDetener.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.botonDetener.ForeColor = System.Drawing.Color.White;
-            this.botonDetener.Location = new System.Drawing.Point(3, 8);
+            this.botonDetener.Location = new System.Drawing.Point(56, 8);
             this.botonDetener.Margin = new System.Windows.Forms.Padding(3, 3, 8, 3);
             this.botonDetener.Name = "botonDetener";
             this.botonDetener.Size = new System.Drawing.Size(42, 38);
-            this.botonDetener.TabIndex = 0;
+            this.botonDetener.TabIndex = 1;
             this.botonDetener.Text = "■";
             this.botonDetener.UseVisualStyleBackColor = false;
             // 
@@ -482,11 +588,11 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.botonPausar.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.botonPausar.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.botonPausar.ForeColor = System.Drawing.Color.White;
-            this.botonPausar.Location = new System.Drawing.Point(56, 8);
+            this.botonPausar.Location = new System.Drawing.Point(109, 8);
             this.botonPausar.Margin = new System.Windows.Forms.Padding(3, 3, 8, 3);
             this.botonPausar.Name = "botonPausar";
             this.botonPausar.Size = new System.Drawing.Size(42, 38);
-            this.botonPausar.TabIndex = 1;
+            this.botonPausar.TabIndex = 2;
             this.botonPausar.Text = "Ⅱ";
             this.botonPausar.UseVisualStyleBackColor = false;
             // 
@@ -498,13 +604,30 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             this.botonReproducir.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.botonReproducir.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.botonReproducir.ForeColor = System.Drawing.Color.FromArgb(8, 24, 30);
-            this.botonReproducir.Location = new System.Drawing.Point(109, 8);
-            this.botonReproducir.Margin = new System.Windows.Forms.Padding(3, 3, 18, 3);
+            this.botonReproducir.Location = new System.Drawing.Point(162, 8);
+            this.botonReproducir.Margin = new System.Windows.Forms.Padding(3, 3, 8, 3);
             this.botonReproducir.Name = "botonReproducir";
             this.botonReproducir.Size = new System.Drawing.Size(48, 38);
-            this.botonReproducir.TabIndex = 2;
+            this.botonReproducir.TabIndex = 3;
             this.botonReproducir.Text = "▶";
             this.botonReproducir.UseVisualStyleBackColor = false;
+            // 
+            // botonSiguiente
+            // 
+            this.botonSiguiente.BackColor = System.Drawing.Color.FromArgb(24, 33, 51);
+            this.botonSiguiente.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.botonSiguiente.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(44, 58, 78);
+            this.botonSiguiente.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(36, 48, 69);
+            this.botonSiguiente.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.botonSiguiente.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
+            this.botonSiguiente.ForeColor = System.Drawing.Color.White;
+            this.botonSiguiente.Location = new System.Drawing.Point(221, 8);
+            this.botonSiguiente.Margin = new System.Windows.Forms.Padding(3, 3, 18, 3);
+            this.botonSiguiente.Name = "botonSiguiente";
+            this.botonSiguiente.Size = new System.Drawing.Size(42, 38);
+            this.botonSiguiente.TabIndex = 4;
+            this.botonSiguiente.Text = "▶|";
+            this.botonSiguiente.UseVisualStyleBackColor = false;
             // 
             // etiquetaEstadoSenal
             // 

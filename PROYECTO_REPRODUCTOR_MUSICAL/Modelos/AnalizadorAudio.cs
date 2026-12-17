@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Numerics;
 
 namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
@@ -8,19 +9,25 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
         private const int FftSize = 2048;
         private const int HopSize = 512;
         private const int WaveformSize = 1024;
+        // Historial circular (potencia de 2) para sincronizar la ventana temporal con la posición real de reproducción (~740 ms a 44.1 kHz)
+        private const int WaveformHistorySize = 32768;
+        private const int WaveformHistoryMask = WaveformHistorySize - 1;
 
         private static readonly double[] HannWindow = CreateHannWindow();
         private static readonly int[] BitReverseTable = CreateBitReverseTable();
 
         private readonly object sync = new object();
+        private readonly Stopwatch pushClock = Stopwatch.StartNew();
         private readonly float[] fftInput = new float[FftSize];
-        private readonly float[] waveform = new float[WaveformSize];
+        private readonly float[] waveformHistory = new float[WaveformHistorySize];
         private readonly Complex[] fftBuffer = new Complex[FftSize];
         private readonly float[] spectrum = new float[FftSize / 2];
 
         private int fftWriteIndex;
         private int hopCounter;
-        private int waveformWriteIndex;
+        private long totalSamplesWritten;
+        private double lastPushTimeSeconds;
+        private int lastPushCount;
         private float amplitude;
         private double squareSum;
         private long squareCount;
@@ -55,11 +62,13 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
             lock (sync)
             {
                 Array.Clear(fftInput, 0, fftInput.Length);
-                Array.Clear(waveform, 0, waveform.Length);
+                Array.Clear(waveformHistory, 0, waveformHistory.Length);
                 Array.Clear(spectrum, 0, spectrum.Length);
                 fftWriteIndex = 0;
                 hopCounter = 0;
-                waveformWriteIndex = 0;
+                totalSamplesWritten = 0;
+                lastPushTimeSeconds = pushClock.Elapsed.TotalSeconds;
+                lastPushCount = 0;
                 squareSum = 0;
                 squareCount = 0;
                 amplitude = 0;
@@ -79,8 +88,8 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
                     float sample = Math.Max(-1f, Math.Min(1f, samples[i]));
                     fftInput[fftWriteIndex] = sample;
                     fftWriteIndex = (fftWriteIndex + 1) % FftSize;
-                    waveform[waveformWriteIndex] = sample;
-                    waveformWriteIndex = (waveformWriteIndex + 1) % WaveformSize;
+                    waveformHistory[totalSamplesWritten & WaveformHistoryMask] = sample;
+                    totalSamplesWritten++;
                     squareSum += sample * sample;
                     squareCount++;
                     hopCounter++;
@@ -91,6 +100,9 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
                         ComputeSpectrumInPlace(fftWriteIndex);
                     }
                 }
+
+                lastPushTimeSeconds = pushClock.Elapsed.TotalSeconds;
+                lastPushCount = count;
 
                 if (squareCount > 0)
                 {
@@ -103,17 +115,56 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
 
         public AudioFrame Snapshot(int sampleRate, TimeSpan position, TimeSpan duration, bool isPlaying)
         {
+            return Snapshot(sampleRate, position, duration, isPlaying, null);
+        }
+
+        public AudioFrame Snapshot(int sampleRate, TimeSpan position, TimeSpan duration, bool isPlaying, long? playbackSampleIndex)
+        {
             lock (sync)
             {
+                long endSample = ResolveWaveformEndSample(sampleRate, isPlaying, playbackSampleIndex);
+
                 float[] orderedWaveform = new float[WaveformSize];
+                long startSample = endSample - WaveformSize;
                 for (int i = 0; i < WaveformSize; i++)
-                    orderedWaveform[i] = waveform[(waveformWriteIndex + i) % WaveformSize];
+                {
+                    long idx = startSample + i;
+                    orderedWaveform[i] = (idx >= 0 && idx < totalSamplesWritten)
+                        ? waveformHistory[idx & WaveformHistoryMask]
+                        : 0f;
+                }
 
                 float[] spectrumCopy = new float[spectrum.Length];
                 Array.Copy(spectrum, spectrumCopy, spectrum.Length);
 
                 return new AudioFrame(orderedWaveform, spectrumCopy, isPlaying ? amplitude : 0f, sampleRate, position, duration, isPlaying);
             }
+        }
+
+        private long ResolveWaveformEndSample(int sampleRate, bool isPlaying, long? playbackSampleIndex)
+        {
+            if (totalSamplesWritten <= 0)
+                return 0;
+
+            if (playbackSampleIndex.HasValue && sampleRate > 0)
+            {
+                long requested = playbackSampleIndex.Value;
+                long minAvailable = Math.Max(0L, totalSamplesWritten - WaveformHistorySize + WaveformSize);
+                long maxAllowedLag = Math.Max(WaveformSize, (long)(sampleRate * 0.25));
+                long maxAllowedLead = Math.Max(256L, (long)(sampleRate * 0.05));
+
+                if (requested <= totalSamplesWritten + maxAllowedLead && (totalSamplesWritten - requested) <= maxAllowedLag)
+                    return Math.Max(minAvailable, Math.Min(totalSamplesWritten, requested));
+            }
+
+            if (!isPlaying || sampleRate <= 0 || lastPushCount <= 0)
+                return totalSamplesWritten;
+
+            // Respaldo: interpolación continua dentro del último bloque recibido si el driver no reporta GetPosition
+            double elapsed = Math.Max(0.0, pushClock.Elapsed.TotalSeconds - lastPushTimeSeconds);
+            long advance = (long)(elapsed * sampleRate);
+            long basePos = Math.Max(0L, totalSamplesWritten - lastPushCount);
+            return Math.Min(totalSamplesWritten, basePos + advance);
         }
 
         private void ComputeSpectrumInPlace(int oldestIndex)

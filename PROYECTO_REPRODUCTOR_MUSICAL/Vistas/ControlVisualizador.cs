@@ -15,20 +15,134 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
     {
         private const int BandCount = 48;
         private const int CurveNodeCount = 7;
+        private const int WaveBarCount = 96;
+        private const int WaveRegionCount = 8;
+        private const int WaveCurvePoints = 180;
         private const int FloodCanvasWidth = 420;
         private const int FloodCanvasHeight = 260;
 
-        private static readonly Color Background = Color.FromArgb(10, 15, 27);
-        private static readonly Color SurfaceBorder = Color.FromArgb(32, 46, 70);
-        private static readonly Color FloodBgColor = Color.FromArgb(255, 13, 20, 35);
-        private static readonly Color FloodBorderColor = Color.FromArgb(255, 225, 236, 248);
+        private static readonly Color BackgroundDark = Color.FromArgb(10, 15, 27);
+        private static readonly Color BackgroundLight = Color.FromArgb(245, 248, 253);
+        private static readonly Color SurfaceBorderDark = Color.FromArgb(32, 46, 70);
+        private static readonly Color SurfaceBorderLight = Color.FromArgb(204, 215, 232);
+        private static readonly Color FloodBgDark = Color.FromArgb(255, 13, 20, 35);
+        private static readonly Color FloodBgLight = Color.FromArgb(255, 246, 249, 254);
+        private static readonly Color FloodBorderDark = Color.FromArgb(255, 225, 236, 248);
+        private static readonly Color FloodBorderLight = Color.FromArgb(255, 34, 48, 72);
+
+        // Paletas cromáticas de 7 paradas compartidas por todas las visualizaciones
+        private static readonly float[] PalettePositions = { 0f, 0.16f, 0.34f, 0.50f, 0.66f, 0.83f, 1f };
+        private static readonly Color[] PaletteSpectrum =
+        {
+            Color.FromArgb(18, 225, 130),   // Verde esmeralda
+            Color.FromArgb(20, 245, 195),   // Cian luminoso
+            Color.FromArgb(38, 135, 255),   // Azul eléctrico
+            Color.FromArgb(132, 72, 255),   // Violeta
+            Color.FromArgb(255, 38, 168),   // Magenta neón
+            Color.FromArgb(255, 92, 42),    // Rojo-naranja
+            Color.FromArgb(255, 220, 48)    // Amarillo dorado
+        };
+        private static readonly Color[] PaletteAurora =
+        {
+            Color.FromArgb(46, 238, 162),
+            Color.FromArgb(38, 226, 212),
+            Color.FromArgb(56, 182, 255),
+            Color.FromArgb(118, 128, 255),
+            Color.FromArgb(174, 102, 255),
+            Color.FromArgb(236, 98, 214),
+            Color.FromArgb(255, 132, 186)
+        };
+        private static readonly Color[] PaletteSunset =
+        {
+            Color.FromArgb(255, 214, 72),
+            Color.FromArgb(255, 162, 60),
+            Color.FromArgb(255, 108, 66),
+            Color.FromArgb(248, 72, 114),
+            Color.FromArgb(224, 58, 162),
+            Color.FromArgb(156, 68, 214),
+            Color.FromArgb(88, 78, 216)
+        };
+        private static readonly Color[] PaletteCyberpunk =
+        {
+            Color.FromArgb(0, 242, 255),
+            Color.FromArgb(46, 146, 255),
+            Color.FromArgb(148, 66, 255),
+            Color.FromArgb(255, 34, 186),
+            Color.FromArgb(255, 52, 116),
+            Color.FromArgb(255, 198, 36),
+            Color.FromArgb(128, 255, 68)
+        };
+        private static readonly Color[] PaletteOcean =
+        {
+            Color.FromArgb(56, 240, 196),
+            Color.FromArgb(24, 214, 228),
+            Color.FromArgb(32, 174, 255),
+            Color.FromArgb(48, 126, 255),
+            Color.FromArgb(68, 88, 238),
+            Color.FromArgb(112, 74, 226),
+            Color.FromArgb(164, 96, 242)
+        };
+        private static readonly Color[] PaletteFire =
+        {
+            Color.FromArgb(214, 28, 62),
+            Color.FromArgb(245, 58, 42),
+            Color.FromArgb(255, 104, 34),
+            Color.FromArgb(255, 152, 32),
+            Color.FromArgb(255, 196, 44),
+            Color.FromArgb(255, 232, 86),
+            Color.FromArgb(255, 248, 178)
+        };
+        private static readonly Color[] PalettePastel =
+        {
+            Color.FromArgb(112, 234, 198),
+            Color.FromArgb(114, 212, 252),
+            Color.FromArgb(156, 168, 255),
+            Color.FromArgb(212, 146, 255),
+            Color.FromArgb(255, 148, 206),
+            Color.FromArgb(255, 180, 146),
+            Color.FromArgb(255, 226, 134)
+        };
+        private static readonly Color[] PaletteMonochromeDark =
+        {
+            Color.FromArgb(245, 249, 255),
+            Color.FromArgb(218, 228, 242),
+            Color.FromArgb(186, 200, 220),
+            Color.FromArgb(156, 174, 198),
+            Color.FromArgb(186, 200, 220),
+            Color.FromArgb(218, 228, 242),
+            Color.FromArgb(245, 249, 255)
+        };
+        private static readonly Color[] PaletteMonochromeLight =
+        {
+            Color.FromArgb(28, 38, 56),
+            Color.FromArgb(52, 66, 88),
+            Color.FromArgb(78, 94, 118),
+            Color.FromArgb(104, 120, 144),
+            Color.FromArgb(78, 94, 118),
+            Color.FromArgb(52, 66, 88),
+            Color.FromArgb(28, 38, 56)
+        };
 
         private readonly Stopwatch relojAnimacion = Stopwatch.StartNew();
         private double ultimoInstanteSegundos;
 
         private AudioFrame frame = AudioFrame.Empty;
         private VisualizationMode mode;
-        private ColorTheme theme;
+        private ColorTheme theme = ColorTheme.Spectrum;
+        private AppTheme uiTheme = AppTheme.Dark;
+
+        // Recursos GDI+ reutilizables para mantener animación fluida sin asignaciones repetidas
+        private readonly Font fontHudTitle = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        private readonly Font fontHudBadge = new Font("Segoe UI", 7.5f, FontStyle.Bold);
+        private readonly Font fontHudRms = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+        private readonly Font fontMiniMeter = new Font("Segoe UI", 7f, FontStyle.Bold);
+        private readonly Font fontFooter = new Font("Segoe UI", 8.2f);
+        private readonly PointF[] waveCurveBuffer = new PointF[WaveCurvePoints];
+        private readonly float[] energiaRegionesOnda = new float[WaveRegionCount];
+        private readonly float[] energiaBarrasOnda = new float[WaveBarCount];
+        private Bitmap glowCacheBitmap;
+        private Color glowCacheColor;
+        private int glowCacheAlpha = -1;
 
         private readonly float[] energiaBarrasSuavizada = new float[BandCount];
         private readonly float[] picosBarras = new float[BandCount];
@@ -41,6 +155,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
         // Ángulos y fases acumulados para evitar saltos cuando varía la intensidad musical
         private double faseAnimacion;
+        private double faseOndaSinusoidal;
         private double anguloGeometria;
         private double anguloRecorte;
         private double anguloFloodFill;
@@ -69,6 +184,8 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
         private Point floodSemillaExterna;
         private Point floodSemillaUsuario;
         private ColorTheme floodUltimaPaleta;
+        private AppTheme floodUltimoTema = (AppTheme)(-1);
+        private int floodCicloColor;
         private VisualizationMode modoAnterior = (VisualizationMode)(-1);
 
         public VisualizadorGrafico()
@@ -79,7 +196,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.ResizeRedraw,
                 true);
-            BackColor = Background;
+            BackColor = BackgroundDark;
             floodBitmap = new Bitmap(FloodCanvasWidth, FloodCanvasHeight, PixelFormat.Format32bppArgb);
             floodPixels = new int[FloodCanvasWidth * FloodCanvasHeight];
             floodDisplayPixels = new int[FloodCanvasWidth * FloodCanvasHeight];
@@ -88,27 +205,33 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
         public void UpdateFrame(AudioFrame newFrame, VisualizationMode newMode, ColorTheme newTheme)
         {
+            UpdateFrame(newFrame, newMode, newTheme, uiTheme);
+        }
+
+        public void UpdateFrame(AudioFrame newFrame, VisualizationMode newMode, ColorTheme newTheme, AppTheme newUiTheme)
+        {
             double ahora = relojAnimacion.Elapsed.TotalSeconds;
-            double dt = Math.Max(0.004, Math.Min(0.05, ahora - ultimoInstanteSegundos));
+            double dt = Math.Max(0.001, Math.Min(0.05, ahora - ultimoInstanteSegundos));
             ultimoInstanteSegundos = ahora;
 
             frame = newFrame ?? AudioFrame.Empty;
             mode = newMode;
             theme = newTheme;
+            uiTheme = newUiTheme;
 
             bool reproduciendo = frame.IsPlaying;
             float objetivoReproduccion = reproduciendo ? 1f : 0f;
-            nivelReproduccion += (objetivoReproduccion - nivelReproduccion) * (reproduciendo ? 0.35f : 0.14f);
+            nivelReproduccion = SuavizarAsimetrico(nivelReproduccion, objetivoReproduccion, 0.35f, 0.14f, dt);
 
             float bajaObjetivo = reproduciendo ? ObtenerEnergiaBanda(35, 250) : 0f;
             float mediaObjetivo = reproduciendo ? ObtenerEnergiaBanda(250, 4000) : 0f;
             float altaObjetivo = reproduciendo ? ObtenerEnergiaBanda(4000, 16000) : 0f;
             float rmsObjetivo = reproduciendo ? Math.Min(1f, frame.Amplitude * 2.2f) : 0f;
 
-            energiaBajaSuavizada = SuavizarAsimetrico(energiaBajaSuavizada, bajaObjetivo, 0.45f, 0.16f);
-            energiaMediaSuavizada = SuavizarAsimetrico(energiaMediaSuavizada, mediaObjetivo, 0.42f, 0.16f);
-            energiaAltaSuavizada = SuavizarAsimetrico(energiaAltaSuavizada, altaObjetivo, 0.48f, 0.18f);
-            amplitudSuavizada = SuavizarAsimetrico(amplitudSuavizada, rmsObjetivo, 0.40f, 0.16f);
+            energiaBajaSuavizada = SuavizarAsimetrico(energiaBajaSuavizada, bajaObjetivo, 0.45f, 0.16f, dt);
+            energiaMediaSuavizada = SuavizarAsimetrico(energiaMediaSuavizada, mediaObjetivo, 0.42f, 0.16f, dt);
+            energiaAltaSuavizada = SuavizarAsimetrico(energiaAltaSuavizada, altaObjetivo, 0.48f, 0.18f, dt);
+            amplitudSuavizada = SuavizarAsimetrico(amplitudSuavizada, rmsObjetivo, 0.40f, 0.16f, dt);
 
             // Actualizar las 48 bandas logarítmicas y sus picos con caída gravitacional
             if (mode == VisualizationMode.Spectrum || mode == VisualizationMode.Geometry)
@@ -123,7 +246,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                     float f0 = (float)(minFreq * Math.Pow(ratio, (double)i / BandCount));
                     float f1 = (float)(minFreq * Math.Pow(ratio, (double)(i + 1) / BandCount));
                     float energia = reproduciendo ? ObtenerEnergiaBanda(f0, Math.Max(f1, f0 * 1.08f)) : 0f;
-                    energiaBarrasSuavizada[i] = SuavizarAsimetrico(energiaBarrasSuavizada[i], energia, 0.52f, 0.18f);
+                    energiaBarrasSuavizada[i] = SuavizarAsimetrico(energiaBarrasSuavizada[i], energia, 0.52f, 0.18f, dt);
                     if (energiaBarrasSuavizada[i] >= picosBarras[i])
                         picosBarras[i] = energiaBarrasSuavizada[i];
                     else
@@ -137,7 +260,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 {
                     float f0 = 60f * (float)Math.Pow(2.0, i * 1.15);
                     float energia = reproduciendo ? ObtenerEnergiaBanda(f0, f0 * 1.7f) : 0f;
-                    energiaCurvaSuavizada[i] = SuavizarAsimetrico(energiaCurvaSuavizada[i], energia, 0.40f, 0.16f);
+                    energiaCurvaSuavizada[i] = SuavizarAsimetrico(energiaCurvaSuavizada[i], energia, 0.40f, 0.16f, dt);
                 }
             }
 
@@ -146,6 +269,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             double nivelSenal = Math.Min(1.0, amplitudSuavizada * 3.5 + (energiaBajaSuavizada + energiaMediaSuavizada + energiaAltaSuavizada) * 0.7);
             double factorActividad = reproduciendo ? nivelSenal : 0.0;
             faseAnimacion += dt * (0.9 + energiaBajaSuavizada * 2.2) * factorActividad;
+            faseOndaSinusoidal += dt * (1.20 + energiaBajaSuavizada * 1.15 + energiaMediaSuavizada * 0.90) * factorActividad;
             anguloGeometria += dt * (18.0 + energiaMediaSuavizada * 75.0 + energiaAltaSuavizada * 110.0) * factorActividad;
             anguloRecorte += dt * (22.0 + energiaMediaSuavizada * 68.0 + energiaBajaSuavizada * 55.0) * factorActividad;
             anguloFloodFill += dt * (16.0 + energiaMediaSuavizada * 65.0 + energiaAltaSuavizada * 50.0) * factorActividad;
@@ -154,6 +278,9 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             angulo3DX += dt * velocidad3D * 0.72;
             angulo3DY += dt * velocidad3D * 1.05;
             angulo3DZ += dt * velocidad3D * 0.38;
+
+            if (mode == VisualizationMode.Waveform)
+                ActualizarOndaSinusoidal(dt, reproduciendo);
 
             if (mode == VisualizationMode.FloodFill)
                 ActualizarFloodFillProgresivo(dt, reproduciendo, nivelSenal);
@@ -182,7 +309,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             switch (value)
             {
                 case VisualizationMode.Spectrum: return "48 bandas logarítmicas calculadas desde la FFT radix-2 con retención de picos";
-                case VisualizationMode.Waveform: return "Osciloscopio temporal estabilizado con ventana circular y envolvente RMS";
+                case VisualizationMode.Waveform: return "Ondas sinusoidales multicapa con envolvente espectral cromática en tiempo real";
                 case VisualizationMode.Geometry: return "DDA, Bresenham, Punto Medio y Transformaciones 2D (escala, posición, rotación y color)";
                 case VisualizationMode.Bezier: return "Evaluación en tiempo real mediante el algoritmo de De Casteljau sobre bandas de frecuencia";
                 case VisualizationMode.BSpline: return "Curva B-Spline cúbica uniforme modulada suavemente por el espectro musical";
@@ -197,7 +324,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             switch (value)
             {
                 case VisualizationMode.Spectrum: return "FFT RADIX-2 · HANN · 48 BANDAS";
-                case VisualizationMode.Waveform: return "DOMINIO TEMPORAL · RMS · TRIGGER";
+                case VisualizationMode.Waveform: return "ONDAS SINUSOIDALES · ENVOLVENTE · FFT";
                 case VisualizationMode.Geometry: return "DDA · BRESENHAM · PUNTO MEDIO · 2D";
                 case VisualizationMode.Bezier: return "DE CASTELJAU · CURVA BÉZIER";
                 case VisualizationMode.BSpline: return "BASE CÚBICA UNIFORME · B-SPLINE";
@@ -214,7 +341,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            g.Clear(Background);
+            g.Clear(CurrentBackground);
 
             if (ClientSize.Width < 120 || ClientSize.Height < 120) return;
 
@@ -225,7 +352,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
             g.SetClip(bounds);
             DrawAmbientGlow(g, bounds, primary, secondary);
-            DrawGrid(g, bounds, Color.FromArgb(16, 120, 160, 200));
+            DrawGrid(g, bounds, IsLightTheme ? Color.FromArgb(24, 96, 122, 162) : Color.FromArgb(16, 120, 160, 200));
 
             Rectangle plot = new Rectangle(
                 bounds.Left + 34,
@@ -262,148 +389,354 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
             float gap = Math.Max(2.5f, graphArea.Width * 0.0045f);
             float width = Math.Max(2f, (graphArea.Width - gap * (BandCount - 1)) / BandCount);
+            bool claro = IsLightTheme;
 
-            using (LinearGradientBrush barBrush = new LinearGradientBrush(
-                new PointF(graphArea.Left, baselineY),
-                new PointF(graphArea.Left, graphArea.Top),
-                primary,
-                accent))
+            SmoothingMode prevSmoothing = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.None;
+
+            using (Pen outlinePen = new Pen(claro ? Color.FromArgb(45, 20, 35, 60) : Color.FromArgb(70, Color.White), 1f))
             {
-                ColorBlend blend = new ColorBlend(3)
+                for (int i = 0; i < BandCount; i++)
                 {
-                    Colors = new[] { primary, secondary, accent },
-                    Positions = new[] { 0f, 0.58f, 1f }
-                };
-                barBrush.InterpolationColors = blend;
+                    float frac = (float)i / (BandCount - 1);
+                    float valor = Math.Max(0f, Math.Min(1f, energiaBarrasSuavizada[i]));
+                    float barHeight = Math.Min(maxBarHeight, Math.Max(3f, valor * maxBarHeight));
+                    float x = graphArea.Left + i * (width + gap);
+                    float y = baselineY - barHeight;
 
-                using (Pen outlinePen = new Pen(Color.FromArgb(65, Color.White), 1f))
-                using (SolidBrush peakBrush = new SolidBrush(Color.FromArgb(230, Color.White)))
-                {
-                    for (int i = 0; i < BandCount; i++)
+                    Color barColor = ObtenerColorPaleta(frac);
+                    Color topColor = claro
+                        ? LerpColor(barColor, ObtenerColorPaleta(Math.Min(1f, frac + 0.08f)), 0.45f)
+                        : LerpColor(barColor, Color.White, 0.36f);
+                    Color baseColor = claro
+                        ? LerpColor(barColor, Color.White, 0.25f)
+                        : BlendWithDark(barColor, 0.58f);
+
+                    using (LinearGradientBrush barBrush = new LinearGradientBrush(
+                        new PointF(x, baselineY),
+                        new PointF(x, y - 1f),
+                        baseColor,
+                        topColor))
                     {
-                        float valor = Math.Max(0f, Math.Min(1f, energiaBarrasSuavizada[i]));
-                        float barHeight = Math.Min(maxBarHeight, Math.Max(3f, valor * maxBarHeight));
-                        float x = graphArea.Left + i * (width + gap);
-                        float y = baselineY - barHeight;
-
-                        // Barra principal acotada dentro del área de trazado
                         g.FillRectangle(barBrush, x, y, width, barHeight);
-                        if (valor > 0.06f)
-                            g.DrawRectangle(outlinePen, x, y, width, barHeight);
+                    }
 
-                        // Reflejo sutil bajo la línea base
-                        float reflectionHeight = Math.Min(18f, barHeight * 0.22f);
-                        if (reflectionHeight > 1.5f)
-                        {
-                            Color reflectColor = LerpColor(primary, secondary, (float)i / (BandCount - 1));
-                            using (SolidBrush reflectBrush = new SolidBrush(Color.FromArgb(34, reflectColor)))
-                                g.FillRectangle(reflectBrush, x, baselineY + 2, width, reflectionHeight);
-                        }
+                    if (valor > 0.06f)
+                        g.DrawRectangle(outlinePen, x, y, width, barHeight);
 
-                        // Tope de pico flotante
-                        float pico = Math.Max(0f, Math.Min(1f, picosBarras[i]));
-                        if (pico > 0.02f)
-                        {
-                            float peakY = baselineY - Math.Min(maxBarHeight, pico * maxBarHeight) - 3f;
-                            g.FillRectangle(peakBrush, x, Math.Max(graphArea.Top, peakY), width, 2.2f);
-                        }
+                    // Reflejo cromático sutil bajo la línea base
+                    float reflectionHeight = Math.Min(18f, barHeight * 0.24f);
+                    if (reflectionHeight > 1.5f)
+                    {
+                        using (SolidBrush reflectBrush = new SolidBrush(Color.FromArgb(claro ? 42 : 38, barColor)))
+                            g.FillRectangle(reflectBrush, x, baselineY + 2, width, reflectionHeight);
+                    }
+
+                    // Tope de pico flotante con color armónico de la banda
+                    float pico = Math.Max(0f, Math.Min(1f, picosBarras[i]));
+                    if (pico > 0.02f)
+                    {
+                        float peakY = baselineY - Math.Min(maxBarHeight, pico * maxBarHeight) - 3f;
+                        Color peakColor = claro ? barColor : LerpColor(barColor, Color.White, 0.65f);
+                        using (SolidBrush peakBrush = new SolidBrush(Color.FromArgb(235, peakColor)))
+                            g.FillRectangle(peakBrush, x, Math.Max(graphArea.Top, peakY), width, 2.4f);
                     }
                 }
             }
 
-            using (Pen basePen = new Pen(Color.FromArgb(95, primary), 1.2f))
+            g.SmoothingMode = prevSmoothing;
+
+            using (LinearGradientBrush baseBrush = CrearPincelPaletaHorizontal(graphArea.Left, graphArea.Right, baselineY, claro ? 160 : 120, 0f))
+            using (Pen basePen = new Pen(baseBrush, 1.4f))
                 g.DrawLine(basePen, graphArea.Left, baselineY, graphArea.Right, baselineY);
 
             // Etiquetas de frecuencia logarítmicas
             string[] etiquetas = { "35 Hz", "120 Hz", "400 Hz", "1.5 kHz", "5 kHz", "16 kHz" };
+            Color footerCol = FooterTextColor;
             for (int i = 0; i < etiquetas.Length; i++)
             {
                 float frac = (float)i / (etiquetas.Length - 1);
                 float tx = graphArea.Left + frac * (graphArea.Width - 42);
-                DrawText(g, etiquetas[i], tx, plot.Bottom + 8, Color.FromArgb(165, 180, 198, 220));
+                DrawText(g, etiquetas[i], tx, plot.Bottom + 8, footerCol);
             }
+        }
+
+        private void ActualizarOndaSinusoidal(double dt, bool reproduciendo)
+        {
+            const double minFreq = 40.0;
+            const double maxFreq = 14000.0;
+            double ratio = maxFreq / minFreq;
+
+            // 8 regiones frecuenciales suavizadas para que las barras y ondas respiren con la música sin saltos caóticos
+            for (int r = 0; r < WaveRegionCount; r++)
+            {
+                float f0 = (float)(minFreq * Math.Pow(ratio, (double)r / WaveRegionCount));
+                float f1 = (float)(minFreq * Math.Pow(ratio, (double)(r + 1) / WaveRegionCount));
+                float objetivo = reproduciendo ? ObtenerEnergiaBanda(f0, Math.Max(f1, f0 * 1.15f)) : 0f;
+                energiaRegionesOnda[r] = SuavizarAsimetrico(energiaRegionesOnda[r], objetivo, 0.24f, 0.08f, dt);
+            }
+
+            // Envolvente de 4 lóbulos cromáticos (verde, azul, magenta, naranja-amarillo) modulada por el espectro real
+            double derivaLobulos = Math.Sin(faseOndaSinusoidal * 0.32) * 0.24;
+            for (int i = 0; i < WaveBarCount; i++)
+            {
+                float u = (float)i / (WaveBarCount - 1);
+                float energiaRegional = ObtenerEnergiaRegionOnda(u);
+
+                // Silueta orgánica de 4 colinas luminosas (verde, azul, magenta, naranja-dorado) con bordes suaves
+                double lobulo = Math.Pow(Math.Abs(Math.Sin(u * Math.PI * 4.0 + derivaLobulos)), 1.25);
+                double pesoVisual = 0.96 + 0.16 * Math.Sin(u * Math.PI * 1.4);
+                double borde = Math.Pow(Math.Sin(u * Math.PI), 0.28);
+                double respiracion = 0.84 + 0.16 * Math.Sin(u * Math.PI * 7.0 - faseOndaSinusoidal * 0.85);
+
+                float energiaCombinada = (energiaRegional * 0.74f + amplitudSuavizada * 0.26f);
+                float objetivoBarra = reproduciendo
+                    ? Clamp((float)(energiaCombinada * (0.16 + 0.84 * lobulo) * pesoVisual * borde * respiracion * 1.24), 0f, 1f)
+                    : 0f;
+
+                energiaBarrasOnda[i] = SuavizarAsimetrico(energiaBarrasOnda[i], objetivoBarra, 0.26f, 0.09f, dt);
+            }
+        }
+
+        private float ObtenerEnergiaRegionOnda(float u)
+        {
+            float pos = Clamp(u, 0f, 1f) * (WaveRegionCount - 1);
+            int idx0 = (int)pos;
+            int idx1 = Math.Min(WaveRegionCount - 1, idx0 + 1);
+            float frac = pos - idx0;
+            return energiaRegionesOnda[idx0] + (energiaRegionesOnda[idx1] - energiaRegionesOnda[idx0]) * frac;
+        }
+
+        private float ObtenerEnergiaBarraOnda(float u)
+        {
+            float pos = Clamp(u, 0f, 1f) * (WaveBarCount - 1);
+            int idx0 = (int)pos;
+            int idx1 = Math.Min(WaveBarCount - 1, idx0 + 1);
+            float frac = pos - idx0;
+            return energiaBarrasOnda[idx0] + (energiaBarrasOnda[idx1] - energiaBarrasOnda[idx0]) * frac;
+        }
+
+        private Color[] ObtenerColoresPaletaActiva()
+        {
+            switch (theme)
+            {
+                case ColorTheme.Aurora: return PaletteAurora;
+                case ColorTheme.Sunset: return PaletteSunset;
+                case ColorTheme.Cyberpunk: return PaletteCyberpunk;
+                case ColorTheme.Ocean: return PaletteOcean;
+                case ColorTheme.Fire: return PaletteFire;
+                case ColorTheme.Pastel: return PalettePastel;
+                case ColorTheme.Monochrome: return IsLightTheme ? PaletteMonochromeLight : PaletteMonochromeDark;
+                default: return PaletteSpectrum;
+            }
+        }
+
+        private Color AjustarColorParaTema(Color color)
+        {
+            if (!IsLightTheme || theme == ColorTheme.Monochrome) return color;
+            // En tema claro aumentamos contraste/profundidad para que tonos neón y amarillos resalten con nitidez
+            double lum = (0.299 * color.R + 0.587 * color.G + 0.114 * color.B) / 255.0;
+            float factor = lum > 0.72 ? 0.74f : (lum > 0.55 ? 0.84f : 0.92f);
+            return Color.FromArgb(color.A, (int)(color.R * factor), (int)(color.G * factor), (int)(color.B * factor));
+        }
+
+        private Color ObtenerColorPaleta(float t)
+        {
+            Color[] colores = ObtenerColoresPaletaActiva();
+            float clamped = Clamp(t, 0f, 1f);
+            for (int i = 0; i < PalettePositions.Length - 1; i++)
+            {
+                float p0 = PalettePositions[i];
+                float p1 = PalettePositions[i + 1];
+                if (clamped <= p1)
+                {
+                    float localT = (clamped - p0) / Math.Max(0.0001f, p1 - p0);
+                    return AjustarColorParaTema(LerpColor(colores[i], colores[i + 1], localT));
+                }
+            }
+            return AjustarColorParaTema(colores[colores.Length - 1]);
+        }
+
+        private ColorBlend CrearGradientePaleta(int alpha, float mezclaLuz, bool invertir = false)
+        {
+            Color[] baseColores = ObtenerColoresPaletaActiva();
+            int n = baseColores.Length;
+            Color[] colores = new Color[n];
+            Color objetivoMezcla = IsLightTheme ? Color.FromArgb(20, 30, 50) : Color.White;
+            float pesoMezcla = IsLightTheme ? mezclaLuz * 0.25f : mezclaLuz;
+
+            for (int i = 0; i < n; i++)
+            {
+                Color c = AjustarColorParaTema(baseColores[invertir ? (n - 1 - i) : i]);
+                if (pesoMezcla > 0f)
+                    c = LerpColor(c, objetivoMezcla, pesoMezcla);
+                colores[i] = Color.FromArgb(alpha, c);
+            }
+            return new ColorBlend(n)
+            {
+                Colors = colores,
+                Positions = PalettePositions
+            };
+        }
+
+        private LinearGradientBrush CrearPincelPaletaHorizontal(float left, float right, float y, int alpha, float mezclaLuz, bool invertir = false)
+        {
+            Color[] baseColores = ObtenerColoresPaletaActiva();
+            LinearGradientBrush brush = new LinearGradientBrush(
+                new PointF(left - 2f, y),
+                new PointF(right + 2f, y),
+                baseColores[0],
+                baseColores[baseColores.Length - 1]);
+            brush.InterpolationColors = CrearGradientePaleta(alpha, mezclaLuz, invertir);
+            return brush;
         }
 
         private void DrawWaveform(Graphics g, Rectangle plot, Color primary, Color secondary, Color accent)
         {
-            Rectangle area = Rectangle.Inflate(plot, -10, -14);
-            DrawHorizontalGuides(g, area, 4);
+            bool claro = IsLightTheme;
+            // Fondo de alto contraste adaptado al tema activo
+            Color backdrop = claro ? Color.FromArgb(235, 252, 253, 255) : Color.FromArgb(175, 4, 7, 14);
+            using (SolidBrush deepBg = new SolidBrush(backdrop))
+                g.FillRectangle(deepBg, plot.Left + 1, plot.Top + 1, plot.Width - 2, plot.Height - 2);
 
-            float centerY = area.Top + area.Height / 2f;
-            float maxAmp = area.Height * 0.43f;
+            Rectangle area = Rectangle.Inflate(plot, -14, -18);
+            if (area.Width < 20 || area.Height < 20) return;
 
-            // Envolvente RMS visual (líneas punteadas +RMS y -RMS)
-            float rmsOffset = Math.Min(maxAmp, amplitudSuavizada * maxAmp * 0.9f);
-            if (rmsOffset > 2f)
+            float centerY = area.Top + area.Height * 0.5f;
+            float maxBarAmp = area.Height * 0.46f;
+            float maxWaveAmp = area.Height * 0.40f;
+
+            // 1. Columnas verticales simétricas con degradado hacia transparente en los extremos y núcleo luminoso
+            SmoothingMode prevSmoothing = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.None;
+
+            float step = (float)area.Width / WaveBarCount;
+            float barW = Math.Max(2f, step * 0.56f);
+            float[] barPositions = { 0f, 0.22f, 0.42f, 0.50f, 0.58f, 0.78f, 1f };
+
+            for (int i = 0; i < WaveBarCount; i++)
             {
-                using (Pen rmsPen = new Pen(Color.FromArgb(85, secondary), 1f) { DashStyle = DashStyle.Dot })
+                float u = (float)i / (WaveBarCount - 1);
+                float energia = energiaBarrasOnda[i];
+                float h = (0.04f + energia * 0.96f) * maxBarAmp * (0.14f + 0.86f * nivelReproduccion);
+                if (h < 2.5f) continue;
+
+                float x = area.Left + i * step + (step - barW) * 0.5f;
+                Color col = ObtenerColorPaleta(u);
+                Color midGlowCol = claro ? col : LerpColor(col, Color.White, 0.32f);
+                Color coreCol = claro ? LerpColor(col, Color.White, 0.35f) : LerpColor(col, Color.White, 0.78f);
+                int alphaOuter = (int)Clamp((claro ? 70f : 55f) + energia * 170f, 40f, 235f);
+                int alphaMid = (int)Clamp((claro ? 115f : 95f) + energia * 140f, 75f, 250f);
+                int alphaCore = (int)Clamp((claro ? 145f : 120f) + energia * 110f, 95f, 255f);
+
+                using (LinearGradientBrush barBrush = new LinearGradientBrush(
+                    new PointF(x, centerY - h),
+                    new PointF(x, centerY + h),
+                    Color.FromArgb(0, col),
+                    Color.FromArgb(0, col)))
                 {
-                    g.DrawLine(rmsPen, area.Left, centerY - rmsOffset, area.Right, centerY - rmsOffset);
-                    g.DrawLine(rmsPen, area.Left, centerY + rmsOffset, area.Right, centerY + rmsOffset);
+                    barBrush.InterpolationColors = new ColorBlend(7)
+                    {
+                        Colors = new[]
+                        {
+                            Color.FromArgb(0, col),
+                            Color.FromArgb(alphaOuter, col),
+                            Color.FromArgb(alphaMid, midGlowCol),
+                            Color.FromArgb(alphaCore, coreCol),
+                            Color.FromArgb(alphaMid, midGlowCol),
+                            Color.FromArgb(alphaOuter, col),
+                            Color.FromArgb(0, col)
+                        },
+                        Positions = barPositions
+                    };
+                    g.FillRectangle(barBrush, x, centerY - h, barW, h * 2f);
                 }
             }
 
-            using (Pen centerPen = new Pen(Color.FromArgb(70, Color.White), 1f))
-                g.DrawLine(centerPen, area.Left, centerY, area.Right, centerY);
+            g.SmoothingMode = prevSmoothing;
 
-            float[] samples = frame.Waveform;
-            int pointCount = Math.Min(512, samples.Length);
-            if (pointCount < 4)
-            {
-                DrawText(g, "Esperando señal de audio...", area.Left + 4, plot.Bottom + 8, Color.FromArgb(160, 180, 198, 220));
-                return;
-            }
+            // 2. Cintas de ondas sinusoidales armónicas multicapa (malla principal + malla secundaria entrelazada)
+            float xStep = (float)area.Width / (WaveCurvePoints - 1);
+            float yMin = area.Top + 4f;
+            float yMax = area.Bottom - 4f;
 
-            // Estabilización por cruce por cero ascendente (trigger de osciloscopio)
-            int triggerIndex = 0;
-            int searchLimit = Math.Min(samples.Length - pointCount, samples.Length / 3);
-            for (int i = 1; i < searchLimit; i++)
+            DibujarCintaSinusoidal(g, area, centerY, maxWaveAmp, xStep, yMin, yMax, 4, true);
+            DibujarCintaSinusoidal(g, area, centerY, maxWaveAmp, xStep, yMin, yMax, 8, false);
+
+            DrawText(g, "Ondas sinusoidales armónicas · envolvente espectral simétrica sincronizada con el audio", plot.Left, plot.Bottom + 8, FooterTextColor);
+        }
+
+        private void DibujarCintaSinusoidal(
+            Graphics g,
+            Rectangle area,
+            float centerY,
+            float maxWaveAmp,
+            float xStep,
+            float yMin,
+            float yMax,
+            int strandCount,
+            bool esSecundaria)
+        {
+            double dir = esSecundaria ? -1.0 : 1.0;
+            double freqBase = esSecundaria ? 4.4 : 5.4;
+            double freqArm2 = esSecundaria ? 7.6 : 8.6;
+            double freqArm3 = esSecundaria ? 2.4 : 2.8;
+            double faseBase = esSecundaria ? faseOndaSinusoidal * 0.72 + 1.45 : faseOndaSinusoidal;
+            double escalaAmp = esSecundaria ? 0.68 : 1.0;
+
+            for (int s = 0; s < strandCount; s++)
             {
-                if (samples[i - 1] <= 0f && samples[i] > 0f)
+                float sNorm = strandCount <= 1 ? 0.5f : (float)s / (strandCount - 1);
+                float sCentered = sNorm - 0.5f;
+                float distanciaCentro = Math.Abs(sCentered) * 2f;
+
+                for (int p = 0; p < WaveCurvePoints; p++)
                 {
-                    triggerIndex = i;
-                    break;
+                    float u = (float)p / (WaveCurvePoints - 1);
+                    float edgeTaper = (float)Math.Pow(Math.Sin(u * Math.PI), 0.34);
+                    float localEnergy = ObtenerEnergiaBarraOnda(u);
+
+                    double w1 = Math.Sin(u * Math.PI * freqBase - dir * faseBase + s * 0.21);
+                    double w2 = Math.Sin(u * Math.PI * freqArm2 + dir * faseBase * 0.62 - s * 0.14);
+                    double w3 = Math.Cos(u * Math.PI * freqArm3 - dir * faseBase * 0.42 + s * 0.28);
+
+                    double onda = w1 * (0.58 + sCentered * 0.26)
+                                + w2 * (0.26 * (0.45 + energiaMediaSuavizada * 0.80) - sCentered * 0.16)
+                                + w3 * (0.20 * (0.40 + energiaBajaSuavizada * 0.80));
+
+                    double ampReposo = esSecundaria ? 0.05 : 0.08;
+                    double ampActiva = (0.16 + localEnergy * 0.74 + amplitudSuavizada * 0.24) * nivelReproduccion;
+                    double perfilHilo = 0.82 + 0.28 * (1.0 - distanciaCentro * 0.75);
+                    double yOffset = onda * maxWaveAmp * (ampReposo + ampActiva) * edgeTaper * perfilHilo * escalaAmp;
+
+                    float x = area.Left + p * xStep;
+                    float y = Clamp((float)(centerY - yOffset), yMin, yMax);
+                    waveCurveBuffer[p] = new PointF(x, y);
+                }
+
+                int alpha = esSecundaria
+                    ? (int)(65 + (1f - distanciaCentro) * 75)
+                    : (int)(105 + (1f - distanciaCentro) * 140);
+                float mezclaLuz = esSecundaria
+                    ? 0.18f
+                    : 0.22f + (1f - distanciaCentro) * 0.42f;
+                float grosor = esSecundaria
+                    ? 1.05f
+                    : (1.1f + (1f - distanciaCentro) * 0.65f);
+
+                using (LinearGradientBrush strandBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, alpha, mezclaLuz))
+                {
+                    if (!esSecundaria && s == strandCount / 2)
+                    {
+                        using (LinearGradientBrush glowBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, IsLightTheme ? 44 : 58, 0.25f))
+                        using (Pen haloPen = new Pen(glowBrush, 4.2f) { LineJoin = LineJoin.Bevel })
+                            g.DrawLines(haloPen, waveCurveBuffer);
+                    }
+
+                    using (Pen strandPen = new Pen(strandBrush, grosor) { LineJoin = LineJoin.Bevel })
+                        g.DrawLines(strandPen, waveCurveBuffer);
                 }
             }
-
-            PointF[] wavePoints = new PointF[pointCount];
-            for (int i = 0; i < pointCount; i++)
-            {
-                float x = area.Left + (float)i / (pointCount - 1) * area.Width;
-                float sample = samples[triggerIndex + i] * nivelReproduccion;
-                float y = Clamp(centerY - sample * maxAmp, area.Top + 2, area.Bottom - 2);
-                wavePoints[i] = new PointF(x, y);
-            }
-
-            // Relleno translúcido entre la onda y la línea central
-            using (GraphicsPath areaPath = new GraphicsPath())
-            {
-                areaPath.AddLine(wavePoints[0].X, centerY, wavePoints[0].X, wavePoints[0].Y);
-                areaPath.AddLines(wavePoints);
-                areaPath.AddLine(wavePoints[pointCount - 1].X, wavePoints[pointCount - 1].Y, wavePoints[pointCount - 1].X, centerY);
-                areaPath.CloseFigure();
-
-                using (LinearGradientBrush fillBrush = new LinearGradientBrush(
-                    new PointF(area.Left, area.Top),
-                    new PointF(area.Left, area.Bottom),
-                    Color.FromArgb(55, primary),
-                    Color.FromArgb(55, secondary)))
-                {
-                    g.FillPath(fillBrush, areaPath);
-                }
-            }
-
-            Color waveColor = LerpColor(primary, accent, Math.Min(1f, amplitudSuavizada * 1.15f));
-            using (Pen outerGlow = new Pen(Color.FromArgb(42, waveColor), 9f) { LineJoin = LineJoin.Round })
-            using (Pen midGlow = new Pen(Color.FromArgb(95, waveColor), 4.5f) { LineJoin = LineJoin.Round })
-            using (Pen corePen = new Pen(waveColor, 2f) { LineJoin = LineJoin.Round })
-            {
-                g.DrawLines(outerGlow, wavePoints);
-                g.DrawLines(midGlow, wavePoints);
-                g.DrawLines(corePen, wavePoints);
-            }
-
-            DrawText(g, "Osciloscopio en tiempo real · 1.024 muestras · cruce por cero", plot.Left, plot.Bottom + 8, Color.FromArgb(165, 180, 198, 220));
         }
 
         private void DrawGeometry(Graphics g, Rectangle plot, Color primary, Color secondary, Color accent)
@@ -420,28 +753,30 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             float bajos = energiaBajaSuavizada;
             float medios = energiaMediaSuavizada;
             float agudos = energiaAltaSuavizada;
+            float faseColor = (float)((faseAnimacion * 0.08) % 1.0);
 
-            // Color dinámico reactivo a la intensidad del audio
-            Color colorNucleo = LerpColor(primary, accent, Math.Min(1f, bajos * 1.25f));
-            Color colorElipse = LerpColor(secondary, primary, Math.Min(1f, medios * 1.1f));
-            Color colorPoligono = LerpColor(secondary, accent, Math.Min(1f, agudos * 1.3f));
+            // Colores dinámicos tomados del espectro completo de la paleta activa
+            Color colorNucleo = ObtenerColorPaleta((0.08f + faseColor) % 1f);
+            Color colorExterior = ObtenerColorPaleta((0.32f + faseColor) % 1f);
+            Color colorElipseH = ObtenerColorPaleta((0.58f + faseColor) % 1f);
+            Color colorElipseV = ObtenerColorPaleta((0.82f + faseColor) % 1f);
 
             // 1. Circunferencias por algoritmo de Punto Medio
             int radioBase = Math.Max(18, (int)(dimensionBase * 0.14 + bajos * dimensionBase * 0.14));
             int radioExterior = Math.Min(dimensionBase / 2 - 12, radioBase + 16 + (int)(amplitudSuavizada * 26));
             PlotPointsToBuffer(AlgoritmosGraficos.MidpointCircle(center, radioBase), colorNucleo, 2);
-            PlotPointsToBuffer(AlgoritmosGraficos.MidpointCircle(center, radioExterior), Color.FromArgb(170, colorElipse), 1);
+            PlotPointsToBuffer(AlgoritmosGraficos.MidpointCircle(center, radioExterior), Color.FromArgb(185, colorExterior), 1);
 
             // 2. Elipses por algoritmo de Punto Medio (horizontal y vertical reactivas a medios/agudos)
             int rx1 = Math.Min(w / 2 - 10, radioBase + 28 + (int)(medios * dimensionBase * 0.18));
             int ry1 = Math.Max(12, radioBase / 2 + (int)(bajos * dimensionBase * 0.10));
-            PlotPointsToBuffer(AlgoritmosGraficos.MidpointEllipse(center, rx1, ry1), colorElipse, 2);
+            PlotPointsToBuffer(AlgoritmosGraficos.MidpointEllipse(center, rx1, ry1), colorElipseH, 2);
 
             int rx2 = Math.Max(12, radioBase / 2 + (int)(agudos * dimensionBase * 0.12));
             int ry2 = Math.Min(h / 2 - 10, radioBase + 22 + (int)(medios * dimensionBase * 0.15));
-            PlotPointsToBuffer(AlgoritmosGraficos.MidpointEllipse(center, rx2, ry2), Color.FromArgb(165, primary), 1);
+            PlotPointsToBuffer(AlgoritmosGraficos.MidpointEllipse(center, rx2, ry2), Color.FromArgb(185, colorElipseV), 1);
 
-            // 3. 48 rayos radiales alternando DDA y Bresenham con recorte Cohen–Sutherland
+            // 3. 48 rayos radiales multicolor alternando DDA y Bresenham con recorte Cohen–Sutherland
             for (int i = 0; i < BandCount; i++)
             {
                 float energia = energiaBarrasSuavizada[i];
@@ -459,13 +794,13 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                         ? AlgoritmosGraficos.DdaLine(inicio, fin)
                         : AlgoritmosGraficos.BresenhamLine(inicio, fin);
 
-                    Color colorRayo = LerpColor(primary, accent, energia);
-                    Color rayoConAlpha = Color.FromArgb(100 + (int)(155 * energia), colorRayo);
+                    Color colorRayo = ObtenerColorPaleta((float)i / BandCount);
+                    Color rayoConAlpha = Color.FromArgb(115 + (int)(140 * energia), colorRayo);
                     PlotPointsToBuffer(puntos, rayoConAlpha, energia > 0.22f ? 2 : 1);
                 }
             }
 
-            // 4. Polígonos con Transformaciones 2D completas: ESCALA + TRASLACIÓN + ROTACIÓN + COLOR
+            // 4. Polígonos con Transformaciones 2D completas y aristas multicolor: ESCALA + TRASLACIÓN + ROTACIÓN + COLOR
             double tx = Math.Cos(faseAnimacion * 1.4) * (6.0 + bajos * 24.0);
             double ty = Math.Sin(faseAnimacion * 1.9) * (5.0 + medios * 18.0);
             double escalaHex = 1.0 + medios * 0.34;
@@ -480,9 +815,9 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                     (float)(center.Y + radioBase * 1.55 * Math.Sin(a)));
                 hexagono[i] = AlgoritmosGraficos.Transform2D(basePoint, origenCentro, tx, ty, escalaHex, escalaHex, anguloGeometria);
             }
-            DrawRasterPolygonToBuffer(hexagono, localClip, colorPoligono, 2);
+            DrawRasterPolygonMulticolorToBuffer(hexagono, localClip, faseColor, 2);
 
-            // Polígono interno contrarrotando con traslación opuesta
+            // Polígono interno contrarrotando con traslación opuesta y fase cromática complementaria
             PointF[] rombo = new PointF[4];
             double escalaRombo = 0.85 + bajos * 0.42;
             for (int i = 0; i < rombo.Length; i++)
@@ -493,10 +828,10 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                     (float)(center.Y + radioBase * 0.65 * Math.Sin(a)));
                 rombo[i] = AlgoritmosGraficos.Transform2D(basePoint, origenCentro, -tx * 0.45, -ty * 0.45, escalaRombo, escalaRombo, -anguloGeometria * 1.35);
             }
-            DrawRasterPolygonToBuffer(rombo, localClip, colorNucleo, 2);
+            DrawRasterPolygonMulticolorToBuffer(rombo, localClip, (faseColor + 0.5f) % 1f, 2);
 
             FlushRasterSurface(g, plot);
-            DrawText(g, "DDA (pares) · Bresenham (impares y polígonos) · Punto Medio · Transform2D (posición, escala, giro y color)", plot.Left, plot.Bottom + 8, Color.FromArgb(165, 180, 198, 220));
+            DrawText(g, "DDA (pares) · Bresenham (impares y polígonos) · Punto Medio · Transform2D (posición, escala, giro y color)", plot.Left, plot.Bottom + 8, FooterTextColor);
         }
 
         private void DrawCurve(Graphics g, Rectangle plot, Color primary, Color secondary, Color accent, bool bezier)
@@ -510,6 +845,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
             float centerY = area.Top + area.Height * 0.5f;
             float maxDesplazamiento = area.Height * 0.42f;
+            bool claro = IsLightTheme;
 
             for (int i = 0; i < count; i++)
             {
@@ -530,26 +866,28 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             List<PointF> curveEco = bezier ? AlgoritmosGraficos.Bezier(controlEco, 140) : AlgoritmosGraficos.BSpline(controlEco, 30);
 
             // Polígono de control sutil
-            using (Pen guide = new Pen(Color.FromArgb(58, 190, 210, 235), 1f) { DashStyle = DashStyle.Dash })
+            Color guideCol = claro ? Color.FromArgb(80, 92, 112, 142) : Color.FromArgb(58, 190, 210, 235);
+            using (Pen guide = new Pen(guideCol, 1f) { DashStyle = DashStyle.Dash })
                 g.DrawLines(guide, control);
 
-            // Curva armónica secundaria
+            // Curva armónica secundaria con degradado cromático invertido
             if (curveEco.Count > 1)
             {
-                using (Pen ecoGlow = new Pen(Color.FromArgb(40, secondary), 6f) { LineJoin = LineJoin.Round })
-                using (Pen ecoPen = new Pen(Color.FromArgb(145, secondary), 1.8f) { LineJoin = LineJoin.Round })
+                PointF[] ecoArray = curveEco.ToArray();
+                using (LinearGradientBrush ecoGlowBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, claro ? 38 : 48, 0.1f, true))
+                using (LinearGradientBrush ecoCoreBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, claro ? 165 : 155, 0.15f, true))
+                using (Pen ecoGlow = new Pen(ecoGlowBrush, 6f) { LineJoin = LineJoin.Bevel })
+                using (Pen ecoPen = new Pen(ecoCoreBrush, 1.9f) { LineJoin = LineJoin.Bevel })
                 {
-                    PointF[] ecoArray = curveEco.ToArray();
                     g.DrawLines(ecoGlow, ecoArray);
                     g.DrawLines(ecoPen, ecoArray);
                 }
             }
 
-            // Curva principal con brillo neón y relleno suave hacia el eje central
+            // Curva principal multicolor con brillo neón y relleno suave hacia el eje central
             if (curve.Count > 1)
             {
                 PointF[] curveArray = curve.ToArray();
-                Color curveColor = LerpColor(primary, accent, Math.Min(1f, energiaMediaSuavizada * 1.1f));
 
                 using (GraphicsPath ribbon = new GraphicsPath())
                 {
@@ -558,13 +896,16 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                     ribbon.AddLine(curveArray[curveArray.Length - 1].X, curveArray[curveArray.Length - 1].Y, curveArray[curveArray.Length - 1].X, centerY);
                     ribbon.CloseFigure();
 
-                    using (SolidBrush ribbonBrush = new SolidBrush(Color.FromArgb(26, curveColor)))
+                    using (LinearGradientBrush ribbonBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, claro ? 42 : 34, 0f))
                         g.FillPath(ribbonBrush, ribbon);
                 }
 
-                using (Pen glowOuter = new Pen(Color.FromArgb(38, curveColor), 10f) { LineJoin = LineJoin.Round })
-                using (Pen glowInner = new Pen(Color.FromArgb(100, curveColor), 4.5f) { LineJoin = LineJoin.Round })
-                using (Pen corePen = new Pen(curveColor, 2.4f) { LineJoin = LineJoin.Round })
+                using (LinearGradientBrush outerBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, claro ? 34 : 44, 0.1f))
+                using (LinearGradientBrush innerBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, claro ? 105 : 115, 0.25f))
+                using (LinearGradientBrush coreBrush = CrearPincelPaletaHorizontal(area.Left, area.Right, centerY, 245, claro ? 0f : 0.30f))
+                using (Pen glowOuter = new Pen(outerBrush, 10f) { LineJoin = LineJoin.Bevel })
+                using (Pen glowInner = new Pen(innerBrush, 4.5f) { LineJoin = LineJoin.Bevel })
+                using (Pen corePen = new Pen(coreBrush, 2.5f) { LineJoin = LineJoin.Bevel })
                 {
                     g.DrawLines(glowOuter, curveArray);
                     g.DrawLines(glowInner, curveArray);
@@ -572,13 +913,14 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 }
             }
 
-            // Nodos de control reactivos a su banda de frecuencia
+            // Nodos de control reactivos con el color de su posición en el espectro
             for (int i = 0; i < control.Length; i++)
             {
+                float frac = (float)i / (control.Length - 1);
                 float r = 3.5f + energiaCurvaSuavizada[i] * 5.5f;
-                Color nodeColor = LerpColor(primary, accent, energiaCurvaSuavizada[i]);
-                using (SolidBrush halo = new SolidBrush(Color.FromArgb(65, nodeColor)))
-                using (SolidBrush core = new SolidBrush(Color.White))
+                Color nodeColor = ObtenerColorPaleta(frac);
+                using (SolidBrush halo = new SolidBrush(Color.FromArgb(claro ? 85 : 75, nodeColor)))
+                using (SolidBrush core = new SolidBrush(claro ? nodeColor : Color.White))
                 {
                     g.FillEllipse(halo, control[i].X - r * 1.9f, control[i].Y - r * 1.9f, r * 3.8f, r * 3.8f);
                     g.FillEllipse(core, control[i].X - r, control[i].Y - r, r * 2f, r * 2f);
@@ -592,11 +934,12 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                     : "Curva B-Spline cúbica uniforme · 7 nodos modulados por bandas FFT",
                 plot.Left,
                 plot.Bottom + 8,
-                Color.FromArgb(165, 180, 198, 220));
+                FooterTextColor);
         }
 
         private void DrawClipping(Graphics g, Rectangle plot, Color primary, Color secondary, Color accent)
         {
+            bool claro = IsLightTheme;
             // Ventana de recorte dinámica que pulsa sutilmente con los graves
             float pulso = energiaBajaSuavizada * 14f;
             RectangleF window = new RectangleF(
@@ -605,28 +948,27 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 plot.Width * 0.52f + pulso,
                 plot.Height * 0.58f + pulso * 0.7f);
 
-            // Relleno sutil del viewport de recorte
-            using (SolidBrush viewportFill = new SolidBrush(Color.FromArgb(24, primary)))
+            // Relleno sutil y borde cromático del viewport de recorte
+            using (LinearGradientBrush viewportFill = CrearPincelPaletaHorizontal(window.Left, window.Right, window.Top, claro ? 22 : 24, 0f))
                 g.FillRectangle(viewportFill, window);
 
-            using (Pen borderGlow = new Pen(Color.FromArgb(55, primary), 4f))
-            using (Pen border = new Pen(Color.FromArgb(200, primary), 1.6f) { DashStyle = DashStyle.Dash })
+            using (LinearGradientBrush borderBrushGlow = CrearPincelPaletaHorizontal(window.Left, window.Right, window.Top, claro ? 50 : 60, 0f))
+            using (LinearGradientBrush borderBrush = CrearPincelPaletaHorizontal(window.Left, window.Right, window.Top, 215, 0.1f))
+            using (Pen borderGlow = new Pen(borderBrushGlow, 4f))
+            using (Pen border = new Pen(borderBrush, 1.8f) { DashStyle = DashStyle.Dash })
             {
                 g.DrawRectangle(borderGlow, window.X, window.Y, window.Width, window.Height);
                 g.DrawRectangle(border, window.X, window.Y, window.Width, window.Height);
             }
 
-            DrawText(g, "VENTANA DE RECORTE", window.Left + 8, window.Top + 6, Color.FromArgb(190, primary));
+            DrawText(g, "VENTANA DE RECORTE", window.Left + 8, window.Top + 6, Color.FromArgb(210, primary));
 
             PointF center = new PointF(plot.Left + plot.Width / 2f, plot.Top + plot.Height / 2f);
             float alcance = Math.Max(plot.Width, plot.Height) * 0.46f;
 
-            // 1. Cohen–Sutherland: 8 segmentos dinámicos que giran y cruzan la ventana de recorte
-            Color lineColor = LerpColor(primary, accent, Math.Min(1f, energiaAltaSuavizada * 1.25f));
-            using (Pen beforePen = new Pen(Color.FromArgb(42, 195, 215, 240), 1f) { DashStyle = DashStyle.Dot })
-            using (Pen afterGlow = new Pen(Color.FromArgb(55, lineColor), 6f))
-            using (Pen afterPen = new Pen(lineColor, 2.2f))
-            using (SolidBrush intersectBrush = new SolidBrush(Color.White))
+            // 1. Cohen–Sutherland: 8 segmentos multicolor dinámicos que giran y cruzan la ventana de recorte
+            Color beforeCol = claro ? Color.FromArgb(65, 90, 112, 145) : Color.FromArgb(42, 195, 215, 240);
+            using (Pen beforePen = new Pen(beforeCol, 1f) { DashStyle = DashStyle.Dot })
             {
                 for (int i = 0; i < 8; i++)
                 {
@@ -650,10 +992,16 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                     PointF clippedEnd = pEnd;
                     if (AlgoritmosGraficos.CohenSutherlandClip(window, ref clippedStart, ref clippedEnd))
                     {
-                        g.DrawLine(afterGlow, clippedStart, clippedEnd);
-                        g.DrawLine(afterPen, clippedStart, clippedEnd);
-                        g.FillEllipse(intersectBrush, clippedStart.X - 3, clippedStart.Y - 3, 6, 6);
-                        g.FillEllipse(intersectBrush, clippedEnd.X - 3, clippedEnd.Y - 3, 6, 6);
+                        Color segColor = ObtenerColorPaleta((float)i / 7f);
+                        using (Pen afterGlow = new Pen(Color.FromArgb(claro ? 48 : 62, segColor), 6f))
+                        using (Pen afterPen = new Pen(segColor, 2.3f))
+                        using (SolidBrush intersectBrush = new SolidBrush(claro ? segColor : Color.White))
+                        {
+                            g.DrawLine(afterGlow, clippedStart, clippedEnd);
+                            g.DrawLine(afterPen, clippedStart, clippedEnd);
+                            g.FillEllipse(intersectBrush, clippedStart.X - 3, clippedStart.Y - 3, 6, 6);
+                            g.FillEllipse(intersectBrush, clippedEnd.X - 3, clippedEnd.Y - 3, 6, 6);
+                        }
                     }
                 }
             }
@@ -675,38 +1023,44 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             }
 
             // Silueta original fuera del recorte (tenue)
-            using (Pen ghostPoly = new Pen(Color.FromArgb(52, secondary), 1.2f) { DashStyle = DashStyle.Dash })
+            using (Pen ghostPoly = new Pen(Color.FromArgb(claro ? 78 : 56, secondary), 1.2f) { DashStyle = DashStyle.Dash })
                 g.DrawPolygon(ghostPoly, poligonoOriginal);
 
-            // Polígono recortado en vivo con Sutherland–Hodgman
+            // Polígono recortado en vivo con Sutherland–Hodgman y degradado multicolor
             List<PointF> clipped = AlgoritmosGraficos.SutherlandHodgmanClip(poligonoOriginal, window);
             if (clipped.Count > 2)
             {
                 PointF[] clippedArray = clipped.ToArray();
-                Color polyColor = LerpColor(secondary, accent, Math.Min(1f, energiaMediaSuavizada * 1.2f));
-                using (SolidBrush fill = new SolidBrush(Color.FromArgb(62, polyColor)))
-                using (Pen outlineGlow = new Pen(Color.FromArgb(65, polyColor), 5f))
-                using (Pen outline = new Pen(polyColor, 2.2f))
-                using (SolidBrush vertexBrush = new SolidBrush(Color.White))
+                using (LinearGradientBrush fill = CrearPincelPaletaHorizontal(window.Left, window.Right, center.Y, claro ? 68 : 66, 0f))
+                using (LinearGradientBrush glowBrush = CrearPincelPaletaHorizontal(window.Left, window.Right, center.Y, claro ? 55 : 70, 0.1f))
+                using (LinearGradientBrush outlineBrush = CrearPincelPaletaHorizontal(window.Left, window.Right, center.Y, 240, claro ? 0f : 0.2f))
+                using (Pen outlineGlow = new Pen(glowBrush, 5.2f) { LineJoin = LineJoin.Bevel })
+                using (Pen outline = new Pen(outlineBrush, 2.3f) { LineJoin = LineJoin.Bevel })
                 {
                     g.FillPolygon(fill, clippedArray);
                     g.DrawPolygon(outlineGlow, clippedArray);
                     g.DrawPolygon(outline, clippedArray);
-                    foreach (PointF vertex in clippedArray)
-                        g.FillEllipse(vertexBrush, vertex.X - 2.5f, vertex.Y - 2.5f, 5, 5);
+                    for (int v = 0; v < clippedArray.Length; v++)
+                    {
+                        PointF vertex = clippedArray[v];
+                        Color vCol = claro ? ObtenerColorPaleta((float)v / Math.Max(1, clippedArray.Length - 1)) : Color.White;
+                        using (SolidBrush vertexBrush = new SolidBrush(vCol))
+                            g.FillEllipse(vertexBrush, vertex.X - 2.5f, vertex.Y - 2.5f, 5, 5);
+                    }
                 }
             }
 
-            DrawText(g, "Cohen–Sutherland (líneas) · Sutherland–Hodgman (polígono) · sincronizado con audio", plot.Left, plot.Bottom + 8, Color.FromArgb(165, 180, 198, 220));
+            DrawText(g, "Cohen–Sutherland (líneas) · Sutherland–Hodgman (polígono) · sincronizado con audio", plot.Left, plot.Bottom + 8, FooterTextColor);
         }
 
         private void DrawWireframe(Graphics g, Rectangle plot, Color primary, Color secondary, Color accent)
         {
+            bool claro = IsLightTheme;
             PointF center = new PointF(plot.Left + plot.Width / 2f, plot.Top + plot.Height / 2f);
             RectangleF clip = new RectangleF(plot.Left + 4, plot.Top + 4, plot.Width - 8, plot.Height - 8);
 
-            // Plano de perspectiva sutil en la base para reforzar la sensación de profundidad 3D
-            DrawPerspectiveFloor(g, plot, center, clip, Color.FromArgb(28, primary));
+            // Plano de perspectiva multicolor sutil en la base para reforzar la sensación de profundidad 3D
+            DrawPerspectiveFloor(g, plot, center, clip);
 
             double escalaBase = Math.Min(plot.Width, plot.Height) * 0.21;
             double escalaCubo = escalaBase * (0.90 + energiaBajaSuavizada * 0.58);
@@ -716,8 +1070,9 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
             double focal = Math.Min(plot.Width, plot.Height) * 0.72;
             double cameraDistance = Math.Max(340.0, escalaBase * 4.4);
+            float faseColor = (float)((faseAnimacion * 0.06) % 1.0);
 
-            // 1. Cubo exterior 3D (8 vértices, 12 aristas)
+            // 1. Cubo exterior 3D multicolor (8 vértices, 12 aristas)
             Vector3D[] cubeVertices = new Vector3D[8];
             PointF[] cubeProjected = new PointF[8];
             for (int i = 0; i < 8; i++)
@@ -727,33 +1082,36 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 cubeProjected[i] = AlgoritmosGraficos.PerspectiveProject(cubeVertices[i], center, focal, cameraDistance);
             }
 
-            Color cubeColor = LerpColor(primary, accent, Math.Min(1f, energiaBajaSuavizada * 1.15f));
+            int edgeIndex = 0;
             for (int i = 0; i < 8; i++)
             {
                 for (int bit = 0; bit < 3; bit++)
                 {
                     if ((i & (1 << bit)) != 0) continue;
                     int j = i | (1 << bit);
-                    DrawDepthCuedEdge(g, clip, cubeProjected[i], cubeProjected[j], (cubeVertices[i].Z + cubeVertices[j].Z) * 0.5, escalaCubo, cubeColor, 2.4f);
+                    Color edgeColor = ObtenerColorPaleta(((float)edgeIndex / 12f + faseColor) % 1f);
+                    DrawDepthCuedEdge(g, clip, cubeProjected[i], cubeProjected[j], (cubeVertices[i].Z + cubeVertices[j].Z) * 0.5, escalaCubo, edgeColor, 2.4f);
+                    edgeIndex++;
                 }
             }
 
-            // Vértices luminosos del cubo
+            // Vértices luminosos multicolor del cubo
             for (int i = 0; i < 8; i++)
             {
                 PointF p = cubeProjected[i];
                 if (!clip.Contains(p)) continue;
                 float depthFactor = DepthFactor(cubeVertices[i].Z, escalaCubo);
                 float r = 2.5f + depthFactor * 3.0f;
-                using (SolidBrush glow = new SolidBrush(Color.FromArgb((int)(90 * depthFactor), cubeColor)))
-                using (SolidBrush dot = new SolidBrush(Color.FromArgb((int)(140 + 115 * depthFactor), Color.White)))
+                Color vColor = ObtenerColorPaleta(((float)i / 7f + faseColor) % 1f);
+                using (SolidBrush glow = new SolidBrush(Color.FromArgb((int)(95 * depthFactor), vColor)))
+                using (SolidBrush dot = new SolidBrush(Color.FromArgb((int)(150 + 105 * depthFactor), claro ? vColor : Color.White)))
                 {
                     g.FillEllipse(glow, p.X - r * 2f, p.Y - r * 2f, r * 4f, r * 4f);
                     g.FillEllipse(dot, p.X - r, p.Y - r, r * 2f, r * 2f);
                 }
             }
 
-            // 2. Octaedro interior contrarrotando (6 vértices, 12 aristas)
+            // 2. Octaedro interior contrarrotando en fase cromática complementaria (6 vértices, 12 aristas)
             double escalaOctaedro = escalaBase * (0.58 + energiaMediaSuavizada * 0.45);
             Vector3D[] octaBase =
             {
@@ -775,20 +1133,20 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 {1,2},{1,3},{1,4},{1,5},
                 {2,4},{4,3},{3,5},{5,2}
             };
-            Color octaColor = LerpColor(secondary, accent, Math.Min(1f, energiaAltaSuavizada * 1.25f));
             for (int e = 0; e < octaEdges.GetLength(0); e++)
             {
                 int a = octaEdges[e, 0];
                 int b = octaEdges[e, 1];
-                DrawDepthCuedEdge(g, clip, octaProjected[a], octaProjected[b], (octaVertices[a].Z + octaVertices[b].Z) * 0.5, escalaOctaedro, octaColor, 1.8f);
+                Color octaColor = ObtenerColorPaleta(((float)e / 12f + 0.5f + faseColor) % 1f);
+                DrawDepthCuedEdge(g, clip, octaProjected[a], octaProjected[b], (octaVertices[a].Z + octaVertices[b].Z) * 0.5, escalaOctaedro, octaColor, 1.9f);
             }
 
-            DrawText(g, "Transformaciones 3D (rotación, escala y traslación) · proyección en perspectiva · Cohen–Sutherland", plot.Left, plot.Bottom + 8, Color.FromArgb(165, 180, 198, 220));
+            DrawText(g, "Transformaciones 3D (rotación, escala y traslación) · proyección en perspectiva · Cohen–Sutherland", plot.Left, plot.Bottom + 8, FooterTextColor);
         }
 
         private void ActualizarFloodFillProgresivo(double dt, bool reproduciendo, double nivelSenal)
         {
-            if (!floodInicializado || modoAnterior != VisualizationMode.FloodFill || floodUltimaPaleta != theme)
+            if (!floodInicializado || modoAnterior != VisualizationMode.FloodFill || floodUltimaPaleta != theme || floodUltimoTema != uiTheme)
             {
                 IniciarNuevoCicloFloodFill();
                 return;
@@ -841,9 +1199,12 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             floodModoManual = false;
             floodPausaEntreCiclos = 0.0;
             floodUltimaPaleta = theme;
+            floodUltimoTema = uiTheme;
             floodOndaUsuario.Reiniciar();
 
-            int fondoArgb = FloodBgColor.ToArgb();
+            Color bgFlood = CurrentFloodBackground;
+            Color borderFlood = CurrentFloodBorder;
+            int fondoArgb = bgFlood.ToArgb();
             for (int i = 0; i < floodPixels.Length; i++) floodPixels[i] = fondoArgb;
 
             PointF center = new PointF(FloodCanvasWidth / 2f, FloodCanvasHeight / 2f);
@@ -865,26 +1226,35 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 PointF p = new PointF((float)(center.X + r * Math.Cos(ang)), (float)(center.Y + r * Math.Sin(ang)));
                 estrella[i] = AlgoritmosGraficos.Transform2D(p, center, tx, ty, 1.0, 1.0, anguloFloodFill);
             }
-            RasterizeClosedPolygonToBuffer(floodPixels, FloodCanvasWidth, FloodCanvasHeight, estrella, FloodBorderColor);
+            RasterizeClosedPolygonToBuffer(floodPixels, FloodCanvasWidth, FloodCanvasHeight, estrella, borderFlood);
 
             // 2. Contorno del círculo interior rasterizado con Punto Medio
             int radioInterno = Math.Max(18, (int)(24 + energiaMediaSuavizada * 16));
             foreach (Point pt in AlgoritmosGraficos.MidpointCircle(floodSemillaInterna, radioInterno))
-                SetPixelSafe(floodPixels, FloodCanvasWidth, FloodCanvasHeight, pt.X, pt.Y, FloodBorderColor.ToArgb());
+                SetPixelSafe(floodPixels, FloodCanvasWidth, FloodCanvasHeight, pt.X, pt.Y, borderFlood.ToArgb());
 
             // 3. Semilla exterior dentro del cuerpo de la estrella (fuera del círculo central)
             floodSemillaExterna = new Point(
-                (int)Clamp((float)((floodSemillaInterna.X + estrella[0].X) * 0.55f), 2, FloodCanvasWidth - 3),
-                (int)Clamp((float)((floodSemillaInterna.Y + estrella[0].Y) * 0.55f), 2, FloodCanvasHeight - 3));
+                (int)Clamp(floodSemillaInterna.X + (estrella[0].X - floodSemillaInterna.X) * 0.62f, 2, FloodCanvasWidth - 3),
+                (int)Clamp(floodSemillaInterna.Y + (estrella[0].Y - floodSemillaInterna.Y) * 0.62f, 2, FloodCanvasHeight - 3));
             if (floodPixels[floodSemillaExterna.Y * FloodCanvasWidth + floodSemillaExterna.X] != fondoArgb)
             {
                 floodSemillaExterna = new Point(
-                    (int)Clamp(floodSemillaInterna.X + (int)((estrella[0].X - floodSemillaInterna.X) * 0.72f), 2, FloodCanvasWidth - 3),
-                    (int)Clamp(floodSemillaInterna.Y + (int)((estrella[0].Y - floodSemillaInterna.Y) * 0.72f), 2, FloodCanvasHeight - 3));
+                    (int)Clamp(floodSemillaInterna.X + (estrella[0].X - floodSemillaInterna.X) * 0.74f, 2, FloodCanvasWidth - 3),
+                    (int)Clamp(floodSemillaInterna.Y + (estrella[0].Y - floodSemillaInterna.Y) * 0.74f, 2, FloodCanvasHeight - 3));
             }
 
-            Color fillOuter = BlendWithDark(LerpColor(PrimaryColor, SecondaryColor, Math.Min(1f, energiaBajaSuavizada * 1.15f)), 0.78f);
-            Color fillInner = BlendWithDark(LerpColor(SecondaryColor, AccentColor, Math.Min(1f, energiaAltaSuavizada * 1.2f)), 0.94f);
+            // Cada ciclo recorre paradas vibrantes distintas de la paleta multicolor activa
+            float pasoA = ((floodCicloColor * 0.19f) + energiaBajaSuavizada * 0.15f) % 1f;
+            float pasoB = (pasoA + 0.44f) % 1f;
+            floodCicloColor++;
+
+            Color fillOuter = IsLightTheme
+                ? LerpColor(ObtenerColorPaleta(pasoA), Color.White, 0.12f)
+                : BlendWithDark(ObtenerColorPaleta(pasoA), 0.84f);
+            Color fillInner = IsLightTheme
+                ? ObtenerColorPaleta(pasoB)
+                : BlendWithDark(ObtenerColorPaleta(pasoB), 0.94f);
 
             // 4. Iniciar ambas ondas progresivas de 4 vecinos (BFS)
             floodOndaInterna.Iniciar(floodPixels, FloodCanvasWidth, FloodCanvasHeight, floodSemillaInterna, fillInner);
@@ -911,15 +1281,18 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             int by = (int)Clamp((float)(e.Y - floodUltimoDestino.Top) / floodUltimoDestino.Height * FloodCanvasHeight, 0, FloodCanvasHeight - 1);
 
             int clickedArgb = floodPixels[by * FloodCanvasWidth + bx];
-            // No borrar las paredes blancas de la figura si el clic cayó justo sobre el borde
-            if (clickedArgb == FloodBorderColor.ToArgb()) return;
+            // No borrar las paredes de la figura si el clic cayó justo sobre el borde
+            if (clickedArgb == CurrentFloodBorder.ToArgb()) return;
 
             Color[] candidatos =
             {
-                BlendWithDark(PrimaryColor, 0.85f),
-                BlendWithDark(SecondaryColor, 0.90f),
-                BlendWithDark(AccentColor, 0.88f),
-                FloodBgColor
+                ObtenerColorPaleta(0.00f),
+                ObtenerColorPaleta(0.20f),
+                ObtenerColorPaleta(0.42f),
+                ObtenerColorPaleta(0.65f),
+                ObtenerColorPaleta(0.84f),
+                ObtenerColorPaleta(1.00f),
+                CurrentFloodBackground
             };
 
             Color elegido = candidatos[floodIndiceColorManual % candidatos.Length];
@@ -945,17 +1318,20 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
         private void DrawFloodFill(Graphics g, Rectangle plot, Color primary, Color secondary, Color accent)
         {
-            if (!floodInicializado)
+            if (!floodInicializado || floodUltimoTema != uiTheme || floodUltimaPaleta != theme)
                 IniciarNuevoCicloFloodFill();
+
+            Color frontierHighlight = IsLightTheme ? Color.FromArgb(24, 34, 54) : Color.White;
+            Color frontierAccent = ObtenerColorPaleta(0.75f);
 
             // Copiamos el búfer puro y dibujamos encima el frente de onda luminoso para ver claramente la expansión 4-vecinos
             Array.Copy(floodPixels, floodDisplayPixels, floodPixels.Length);
             if (floodOndaUsuario.EstaActivo)
-                floodOndaUsuario.PintarFrontera(floodDisplayPixels, Color.White);
+                floodOndaUsuario.PintarFrontera(floodDisplayPixels, frontierHighlight);
             if (floodOndaInterna.EstaActivo)
-                floodOndaInterna.PintarFrontera(floodDisplayPixels, Color.White);
+                floodOndaInterna.PintarFrontera(floodDisplayPixels, frontierHighlight);
             if (floodOndaExterna.EstaActivo)
-                floodOndaExterna.PintarFrontera(floodDisplayPixels, accent);
+                floodOndaExterna.PintarFrontera(floodDisplayPixels, frontierAccent);
 
             CopyPixelsToBitmap(floodBitmap, floodDisplayPixels);
 
@@ -975,18 +1351,19 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             g.DrawImage(floodBitmap, destination);
             g.InterpolationMode = previousInterp;
 
-            // Marco del lienzo Flood Fill y marcadores visuales de las semillas activas
-            using (Pen borderPen = new Pen(Color.FromArgb(130, primary), 1.4f))
+            // Marco cromático del lienzo Flood Fill y marcadores visuales de las semillas activas
+            using (LinearGradientBrush frameBrush = CrearPincelPaletaHorizontal(destination.Left, destination.Right, destination.Top, 185, 0f))
+            using (Pen borderPen = new Pen(frameBrush, 1.8f))
                 g.DrawRectangle(borderPen, destination);
 
             if (floodModoManual)
             {
-                DrawSeedMarker(g, destination, floodSemillaUsuario, Color.White);
+                DrawSeedMarker(g, destination, floodSemillaUsuario, frontierHighlight);
             }
             else
             {
-                DrawSeedMarker(g, destination, floodSemillaInterna, Color.White);
-                DrawSeedMarker(g, destination, floodSemillaExterna, accent);
+                DrawSeedMarker(g, destination, floodSemillaInterna, frontierHighlight);
+                DrawSeedMarker(g, destination, floodSemillaExterna, frontierAccent);
             }
 
             bool llenando = floodOndaUsuario.EstaActivo || floodOndaInterna.EstaActivo || floodOndaExterna.EstaActivo;
@@ -1001,7 +1378,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 string.Format("Flood Fill 4 vecinos · {0} · Semilla ({1}, {2}) · {3:N0} píxeles · Haz clic para elegir tu semilla", estadoOnda, semillaInfo.X, semillaInfo.Y, totalPixeles),
                 plot.Left,
                 plot.Bottom + 8,
-                Color.FromArgb(175, 192, 212, 232));
+                FooterTextColor);
         }
 
         private void DrawSeedMarker(Graphics g, Rectangle destination, Point seedInBuffer, Color color)
@@ -1018,40 +1395,41 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
         private void DrawHud(Graphics g, Rectangle bounds, Color primary, Color secondary, Color accent)
         {
+            bool claro = IsLightTheme;
             // Título de modo y etiqueta de algoritmos activos (arriba a la izquierda)
             string modeName = GetModeTitle(mode).ToUpperInvariant();
             string badge = GetModeAlgorithmsBadge(mode);
 
-            using (Font titleFont = new Font("Segoe UI", 9.5f, FontStyle.Bold))
-            using (Font badgeFont = new Font("Segoe UI", 7.5f, FontStyle.Bold))
+            Color badgeTextCol = claro ? Color.FromArgb(220, 42, 56, 78) : Color.FromArgb(200, 210, 224, 240);
+            Color rmsCol = claro ? Color.FromArgb(230, 26, 38, 58) : Color.FromArgb(215, 225, 238, 250);
+
             using (SolidBrush titleBrush = new SolidBrush(primary))
-            using (SolidBrush badgeTextBrush = new SolidBrush(Color.FromArgb(200, 210, 224, 240)))
-            using (SolidBrush badgeBg = new SolidBrush(Color.FromArgb(26, primary)))
-            using (Pen badgeBorder = new Pen(Color.FromArgb(80, primary), 1f))
+            using (SolidBrush badgeTextBrush = new SolidBrush(badgeTextCol))
+            using (SolidBrush badgeBg = new SolidBrush(Color.FromArgb(claro ? 24 : 26, primary)))
+            using (Pen badgeBorder = new Pen(Color.FromArgb(claro ? 95 : 80, primary), 1f))
             {
-                g.DrawString(modeName, titleFont, titleBrush, bounds.Left + 34, bounds.Top + 14);
-                SizeF titleSize = g.MeasureString(modeName, titleFont);
+                g.DrawString(modeName, fontHudTitle, titleBrush, bounds.Left + 34, bounds.Top + 14);
+                SizeF titleSize = g.MeasureString(modeName, fontHudTitle);
 
                 float badgeX = bounds.Left + 44 + titleSize.Width;
-                SizeF badgeSize = g.MeasureString(badge, badgeFont);
-                if (badgeX + badgeSize.Width + 240 < bounds.Right)
+                SizeF badgeSize = g.MeasureString(badge, fontHudBadge);
+                if (badgeX + badgeSize.Width + 410 < bounds.Right)
                 {
                     RectangleF badgeRect = new RectangleF(badgeX, bounds.Top + 13, badgeSize.Width + 14, 20);
                     g.FillRectangle(badgeBg, badgeRect);
                     g.DrawRectangle(badgeBorder, badgeRect.X, badgeRect.Y, badgeRect.Width, badgeRect.Height);
-                    g.DrawString(badge, badgeFont, badgeTextBrush, badgeRect.X + 7, badgeRect.Y + 3);
+                    g.DrawString(badge, fontHudBadge, badgeTextBrush, badgeRect.X + 7, badgeRect.Y + 3);
                 }
             }
 
             // Medidores compactos de energía (Graves / Medios / Agudos) + RMS (arriba a la derecha)
             int rightCursor = bounds.Right - 34;
             string rmsText = "RMS " + (amplitudSuavizada * 100f).ToString("0.0") + "%";
-            using (Font hudFont = new Font("Segoe UI", 8.5f, FontStyle.Bold))
-            using (SolidBrush rmsBrush = new SolidBrush(Color.FromArgb(215, 225, 238, 250)))
+            using (SolidBrush rmsBrush = new SolidBrush(rmsCol))
             {
-                SizeF rmsSize = g.MeasureString(rmsText, hudFont);
+                SizeF rmsSize = g.MeasureString(rmsText, fontHudRms);
                 rightCursor -= (int)Math.Ceiling(rmsSize.Width);
-                g.DrawString(rmsText, hudFont, rmsBrush, rightCursor, bounds.Top + 15);
+                g.DrawString(rmsText, fontHudRms, rmsBrush, rightCursor, bounds.Top + 15);
             }
 
             rightCursor -= 18;
@@ -1060,20 +1438,23 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             DrawMiniMeter(g, ref rightCursor, bounds.Top + 16, "GRAVES", energiaBajaSuavizada, primary);
         }
 
-        private static void DrawMiniMeter(Graphics g, ref int rightX, int topY, string label, float value, Color color)
+        private void DrawMiniMeter(Graphics g, ref int rightX, int topY, string label, float value, Color color)
         {
             const int barW = 38;
             const int barH = 6;
             int barX = rightX - barW;
+            bool claro = IsLightTheme;
 
-            using (Font f = new Font("Segoe UI", 7f, FontStyle.Bold))
-            using (SolidBrush textBrush = new SolidBrush(Color.FromArgb(145, 175, 192, 215)))
-            using (SolidBrush trackBrush = new SolidBrush(Color.FromArgb(35, 160, 185, 215)))
+            Color labelCol = claro ? Color.FromArgb(190, 74, 90, 114) : Color.FromArgb(145, 175, 192, 215);
+            Color trackCol = claro ? Color.FromArgb(55, 115, 135, 165) : Color.FromArgb(35, 160, 185, 215);
+
+            using (SolidBrush textBrush = new SolidBrush(labelCol))
+            using (SolidBrush trackBrush = new SolidBrush(trackCol))
             using (SolidBrush fillBrush = new SolidBrush(color))
             {
-                SizeF textSize = g.MeasureString(label, f);
+                SizeF textSize = g.MeasureString(label, fontMiniMeter);
                 float labelX = barX - textSize.Width - 4;
-                g.DrawString(label, f, textBrush, labelX, topY - 1);
+                g.DrawString(label, fontMiniMeter, textBrush, labelX, topY - 1);
                 g.FillRectangle(trackBrush, barX, topY + 4, barW, barH);
                 g.FillRectangle(fillBrush, barX, topY + 4, Math.Max(0f, Math.Min(1f, value)) * barW, barH);
                 rightX = (int)labelX - 12;
@@ -1085,26 +1466,48 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             int radius = (int)(Math.Min(bounds.Width, bounds.Height) * (0.48 + energiaBajaSuavizada * 0.18));
             if (radius < 40) return;
 
-            PointF center = new PointF(bounds.Left + bounds.Width / 2f, bounds.Top + bounds.Height / 2f);
-            using (GraphicsPath path = new GraphicsPath())
+            Color glowBase = LerpColor(primary, secondary, 0.35f + energiaMediaSuavizada * 0.45f);
+            Color quantizedColor = Color.FromArgb(255, glowBase.R & ~3, glowBase.G & ~3, glowBase.B & ~3);
+            int maxAlpha = IsLightTheme ? 26 : 48;
+            int alpha = Math.Min(maxAlpha, (IsLightTheme ? 8 : 14) + (int)(energiaBajaSuavizada * (IsLightTheme ? 18 : 34))) & ~1;
+
+            if (glowCacheBitmap == null || glowCacheColor != quantizedColor || glowCacheAlpha != alpha)
             {
-                path.AddEllipse(center.X - radius, center.Y - radius, radius * 2, radius * 2);
-                using (PathGradientBrush glow = new PathGradientBrush(path))
+                const int cacheSize = 96;
+                if (glowCacheBitmap == null)
+                    glowCacheBitmap = new Bitmap(cacheSize, cacheSize, PixelFormat.Format32bppPArgb);
+
+                using (Graphics cg = Graphics.FromImage(glowCacheBitmap))
+                using (GraphicsPath path = new GraphicsPath())
                 {
-                    Color glowBase = LerpColor(primary, secondary, 0.35f + energiaMediaSuavizada * 0.45f);
-                    int alpha = Math.Min(48, 14 + (int)(energiaBajaSuavizada * 34));
-                    glow.CenterPoint = center;
-                    glow.CenterColor = Color.FromArgb(alpha, glowBase);
-                    glow.SurroundColors = new[] { Color.FromArgb(0, Background) };
-                    g.FillEllipse(glow, center.X - radius, center.Y - radius, radius * 2, radius * 2);
+                    cg.Clear(Color.Transparent);
+                    path.AddEllipse(0, 0, cacheSize, cacheSize);
+                    using (PathGradientBrush glow = new PathGradientBrush(path))
+                    {
+                        glow.CenterPoint = new PointF(cacheSize / 2f, cacheSize / 2f);
+                        glow.CenterColor = Color.FromArgb(alpha, quantizedColor);
+                        glow.SurroundColors = new[] { Color.FromArgb(0, CurrentBackground) };
+                        cg.FillEllipse(glow, 0, 0, cacheSize, cacheSize);
+                    }
                 }
+                glowCacheColor = quantizedColor;
+                glowCacheAlpha = alpha;
             }
+
+            float cx = bounds.Left + bounds.Width / 2f;
+            float cy = bounds.Top + bounds.Height / 2f;
+            InterpolationMode prevInterp = g.InterpolationMode;
+            g.InterpolationMode = InterpolationMode.Bilinear;
+            g.DrawImage(glowCacheBitmap, cx - radius, cy - radius, radius * 2, radius * 2);
+            g.InterpolationMode = prevInterp;
         }
 
-        private static void DrawPlotFrame(Graphics g, Rectangle plot)
+        private void DrawPlotFrame(Graphics g, Rectangle plot)
         {
-            using (SolidBrush panelFill = new SolidBrush(Color.FromArgb(72, 14, 21, 36)))
-            using (Pen borderPen = new Pen(SurfaceBorder, 1f))
+            Color fillCol = IsLightTheme ? Color.FromArgb(228, 255, 255, 255) : Color.FromArgb(72, 14, 21, 36);
+            Color borderCol = IsLightTheme ? SurfaceBorderLight : SurfaceBorderDark;
+            using (SolidBrush panelFill = new SolidBrush(fillCol))
+            using (Pen borderPen = new Pen(borderCol, 1f))
             {
                 g.FillRectangle(panelFill, plot);
                 g.DrawRectangle(borderPen, plot);
@@ -1113,16 +1516,20 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
 
         private static void DrawGrid(Graphics g, Rectangle bounds, Color color)
         {
+            SmoothingMode prevSmoothing = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.None;
             using (Pen pen = new Pen(color, 1f))
             {
                 for (int x = 0; x < bounds.Width; x += 40) g.DrawLine(pen, x, 0, x, bounds.Height);
                 for (int y = 0; y < bounds.Height; y += 40) g.DrawLine(pen, 0, y, bounds.Width, y);
             }
+            g.SmoothingMode = prevSmoothing;
         }
 
-        private static void DrawHorizontalGuides(Graphics g, Rectangle area, int divisions)
+        private void DrawHorizontalGuides(Graphics g, Rectangle area, int divisions)
         {
-            using (Pen pen = new Pen(Color.FromArgb(42, 165, 185, 215), 1f))
+            Color guideCol = IsLightTheme ? Color.FromArgb(46, 108, 128, 160) : Color.FromArgb(42, 165, 185, 215);
+            using (Pen pen = new Pen(guideCol, 1f))
             {
                 for (int i = 0; i <= divisions; i++)
                 {
@@ -1132,10 +1539,12 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             }
         }
 
-        private static void DrawPerspectiveFloor(Graphics g, Rectangle plot, PointF center, RectangleF clip, Color color)
+        private void DrawPerspectiveFloor(Graphics g, Rectangle plot, PointF center, RectangleF clip)
         {
             float horizonY = plot.Bottom - plot.Height * 0.24f;
-            using (Pen pen = new Pen(color, 1f))
+            int alpha = IsLightTheme ? 58 : 38;
+            using (LinearGradientBrush floorBrush = CrearPincelPaletaHorizontal(plot.Left, plot.Right, horizonY, alpha, 0f))
+            using (Pen pen = new Pen(floorBrush, 1f))
             {
                 for (int i = 0; i <= 4; i++)
                 {
@@ -1210,7 +1619,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             }
         }
 
-        private void DrawRasterPolygonToBuffer(IList<PointF> vertices, RectangleF clip, Color color, int thickness)
+        private void DrawRasterPolygonMulticolorToBuffer(IList<PointF> vertices, RectangleF clip, float phaseOffset, int thickness)
         {
             if (vertices == null || vertices.Count < 2) return;
             for (int i = 0; i < vertices.Count; i++)
@@ -1218,7 +1627,10 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
                 PointF a = vertices[i];
                 PointF b = vertices[(i + 1) % vertices.Count];
                 if (AlgoritmosGraficos.CohenSutherlandClip(clip, ref a, ref b))
-                    PlotPointsToBuffer(AlgoritmosGraficos.BresenhamLine(Point.Round(a), Point.Round(b)), color, thickness);
+                {
+                    Color edgeColor = ObtenerColorPaleta(((float)i / vertices.Count + phaseOffset) % 1f);
+                    PlotPointsToBuffer(AlgoritmosGraficos.BresenhamLine(Point.Round(a), Point.Round(b)), edgeColor, thickness);
+                }
             }
         }
 
@@ -1274,9 +1686,11 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             return energia;
         }
 
-        private static float SuavizarAsimetrico(float actual, float objetivo, float ataque, float caida)
+        private static float SuavizarAsimetrico(float actual, float objetivo, float ataque, float caida, double dt)
         {
-            float factor = objetivo > actual ? ataque : caida;
+            float factorBase = objetivo > actual ? ataque : caida;
+            // Independiente de FPS: calibrado para comportarse igual a 30, 60, 100 o 144 Hz
+            float factor = 1f - (float)Math.Pow(1.0 - factorBase, dt * 60.0);
             return actual + (objetivo - actual) * factor;
         }
 
@@ -1301,47 +1715,20 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             return Color.FromArgb(255, (int)(color.R * b), (int)(color.G * b), (int)(color.B * b));
         }
 
-        private Color PrimaryColor
-        {
-            get
-            {
-                return theme == ColorTheme.Sunset
-                    ? Color.FromArgb(255, 126, 82)
-                    : theme == ColorTheme.Monochrome
-                        ? Color.FromArgb(232, 240, 250)
-                        : Color.FromArgb(78, 227, 205);
-            }
-        }
+        private bool IsLightTheme { get { return uiTheme == AppTheme.Light; } }
+        private Color CurrentBackground { get { return IsLightTheme ? BackgroundLight : BackgroundDark; } }
+        private Color CurrentFloodBackground { get { return IsLightTheme ? FloodBgLight : FloodBgDark; } }
+        private Color CurrentFloodBorder { get { return IsLightTheme ? FloodBorderLight : FloodBorderDark; } }
+        private Color FooterTextColor { get { return IsLightTheme ? Color.FromArgb(195, 72, 88, 114) : Color.FromArgb(165, 180, 198, 220); } }
 
-        private Color SecondaryColor
-        {
-            get
-            {
-                return theme == ColorTheme.Sunset
-                    ? Color.FromArgb(255, 204, 92)
-                    : theme == ColorTheme.Monochrome
-                        ? Color.FromArgb(132, 156, 188)
-                        : Color.FromArgb(145, 122, 255);
-            }
-        }
+        private Color PrimaryColor { get { return ObtenerColorPaleta(0.08f); } }
+        private Color SecondaryColor { get { return ObtenerColorPaleta(0.42f); } }
+        private Color AccentColor { get { return ObtenerColorPaleta(0.72f); } }
 
-        private Color AccentColor
+        private void DrawText(Graphics g, string text, float x, float y, Color color)
         {
-            get
-            {
-                return theme == ColorTheme.Sunset
-                    ? Color.FromArgb(245, 76, 134)
-                    : theme == ColorTheme.Monochrome
-                        ? Color.FromArgb(255, 255, 255)
-                        : Color.FromArgb(255, 96, 178);
-            }
-        }
-
-        private static void DrawText(Graphics g, string text, float x, float y, Color color)
-        {
-            using (Font font = new Font("Segoe UI", 8.2f))
             using (SolidBrush brush = new SolidBrush(color))
-                g.DrawString(text, font, brush, x, y);
+                g.DrawString(text, fontFooter, brush, x, y);
         }
 
         protected override void Dispose(bool disposing)
@@ -1349,7 +1736,13 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Vistas
             if (disposing)
             {
                 if (rasterBitmap != null) rasterBitmap.Dispose();
+                if (glowCacheBitmap != null) glowCacheBitmap.Dispose();
                 floodBitmap.Dispose();
+                fontHudTitle.Dispose();
+                fontHudBadge.Dispose();
+                fontHudRms.Dispose();
+                fontMiniMeter.Dispose();
+                fontFooter.Dispose();
             }
             base.Dispose(disposing);
         }

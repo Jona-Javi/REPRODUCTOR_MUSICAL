@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using PROYECTO_REPRODUCTOR_MUSICAL.Modelos;
 
 namespace PROYECTO_REPRODUCTOR_MUSICAL.Controladores
@@ -17,22 +19,37 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Controladores
 
     public enum ColorTheme
     {
+        Spectrum,
         Aurora,
         Sunset,
+        Cyberpunk,
+        Ocean,
+        Fire,
+        Pastel,
         Monochrome
+    }
+
+    public enum AppTheme
+    {
+        Dark,
+        Light
     }
 
     public sealed class PlayerController : IDisposable
     {
         private readonly AudioPlayerModel player;
+        private readonly List<string> playlist = new List<string>();
+        private int currentTrackIndex = -1;
         private VisualizationMode mode;
         private ColorTheme theme;
+        private AppTheme uiTheme;
 
         public PlayerController(AudioPlayerModel player)
         {
             this.player = player ?? throw new ArgumentNullException("player");
             mode = VisualizationMode.Spectrum;
-            theme = ColorTheme.Aurora;
+            theme = ColorTheme.Spectrum;
+            uiTheme = AppTheme.Dark;
         }
 
         public event EventHandler StateChanged;
@@ -59,7 +76,26 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Controladores
             }
         }
 
+        public AppTheme UiTheme
+        {
+            get { return uiTheme; }
+            set
+            {
+                if (uiTheme == value) return;
+                uiTheme = value;
+                RaiseStateChanged();
+            }
+        }
+
+        public void ToggleUiTheme()
+        {
+            UiTheme = uiTheme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark;
+        }
+
         public string TrackName { get { return player.TrackName ?? "Ninguna pista cargada"; } }
+        public string TrackPath { get { return player.TrackPath; } }
+        public IReadOnlyList<string> Playlist { get { return playlist.AsReadOnly(); } }
+        public int CurrentTrackIndex { get { return currentTrackIndex; } }
         public bool IsLoaded { get { return player.IsLoaded; } }
         public bool IsPlaying { get { return player.IsPlaying; } }
         public bool IsPaused { get { return player.IsPaused; } }
@@ -68,7 +104,103 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Controladores
         public void Load(string path)
         {
             player.Load(path);
+            int idx = FindTrackIndex(path);
+            if (idx < 0)
+            {
+                playlist.Add(path);
+                idx = playlist.Count - 1;
+            }
+            currentTrackIndex = idx;
             RaiseStateChanged();
+        }
+
+        public void SetPlaylist(IEnumerable<string> paths, bool loadFirst = false, bool autoPlay = false)
+        {
+            playlist.Clear();
+            currentTrackIndex = -1;
+            if (paths != null)
+            {
+                foreach (string p in paths)
+                {
+                    if (!string.IsNullOrWhiteSpace(p) && File.Exists(p) && FindTrackIndex(p) < 0)
+                        playlist.Add(p);
+                }
+            }
+
+            if (loadFirst && playlist.Count > 0)
+            {
+                SelectTrack(0, autoPlay);
+                return;
+            }
+
+            RaiseStateChanged();
+        }
+
+        public int AddTracks(IEnumerable<string> paths, bool playFirstAdded = false)
+        {
+            if (paths == null) return 0;
+            int firstIndex = -1;
+            int added = 0;
+
+            foreach (string p in paths)
+            {
+                if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) continue;
+                int existing = FindTrackIndex(p);
+                if (existing < 0)
+                {
+                    playlist.Add(p);
+                    existing = playlist.Count - 1;
+                    added++;
+                }
+                if (firstIndex < 0) firstIndex = existing;
+            }
+
+            if (firstIndex >= 0 && (playFirstAdded || !IsLoaded))
+            {
+                SelectTrack(firstIndex, playFirstAdded);
+                return added;
+            }
+
+            if (added > 0) RaiseStateChanged();
+            return added;
+        }
+
+        public void SelectTrack(int index, bool autoPlay)
+        {
+            if (index < 0 || index >= playlist.Count) return;
+            player.Load(playlist[index]);
+            currentTrackIndex = index;
+            if (autoPlay) player.Play();
+            RaiseStateChanged();
+        }
+
+        public void NextTrack(bool autoPlay = true)
+        {
+            if (playlist.Count == 0) return;
+            int next = currentTrackIndex < 0 ? 0 : (currentTrackIndex + 1) % playlist.Count;
+            SelectTrack(next, autoPlay);
+        }
+
+        public void PreviousTrack(bool autoPlay = true)
+        {
+            if (playlist.Count == 0) return;
+            int prev = currentTrackIndex <= 0 ? playlist.Count - 1 : currentTrackIndex - 1;
+            SelectTrack(prev, autoPlay);
+        }
+
+        public bool ConsumeTrackCompleted()
+        {
+            return player.ConsumeTrackCompleted();
+        }
+
+        private int FindTrackIndex(string path)
+        {
+            for (int i = 0; i < playlist.Count; i++)
+            {
+                if (string.Equals(playlist[i], path, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            return -1;
         }
 
         public void Play()
@@ -120,6 +252,8 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Controladores
         // Alias en español para mantener compatibilidad con la documentación y vistas
         public VisualizationMode Modo { get { return Mode; } set { Mode = value; } }
         public ColorTheme Paleta { get { return Theme; } set { Theme = value; } }
+        public AppTheme TemaInterfaz { get { return UiTheme; } set { UiTheme = value; } }
+        public void AlternarTema() { ToggleUiTheme(); }
         public string NombrePista { get { return TrackName; } }
         public bool TienePista { get { return IsLoaded; } }
         public void Cargar(string path) { Load(path); }

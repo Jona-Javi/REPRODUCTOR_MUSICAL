@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using NAudio.Wave;
 
@@ -7,14 +8,21 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
     public sealed class AudioPlayerModel : IDisposable
     {
         private readonly object stateLock = new object();
+        private readonly Stopwatch playbackClock = Stopwatch.StartNew();
         private AudioFileReader reader;
         private WaveOutEvent output;
         private AudioAnalyzer analyzer = new AudioAnalyzer();
         private int sampleRate;
         private volatile float volume = 0.65f;
+        private long hwPositionOffsetFrames;
+        private long lastHwFrames;
+        private double lastHwTimestampSeconds;
+        private bool hasHwAnchor;
+        private bool playbackActiveSession;
         private bool disposed;
 
         public string TrackName { get; private set; }
+        public string TrackPath { get; private set; }
 
         public bool IsLoaded
         {
@@ -61,7 +69,13 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
                 nextReader.Volume = 1.0f;
 
                 AudioAnalyzer nextAnalyzer = new AudioAnalyzer();
-                nextOutput = new WaveOutEvent();
+                // 4 búferes con 60 ms de latencia total (~15 ms por bloque) para alimentar el analizador a ~66 Hz
+                // sin sacrificar estabilidad de reproducción (en lugar de los 300 ms / 2 búferes por defecto de NAudio).
+                nextOutput = new WaveOutEvent
+                {
+                    DesiredLatency = 60,
+                    NumberOfBuffers = 4
+                };
                 nextOutput.Init(new AnalyzingSampleProvider(nextReader, nextAnalyzer, () => volume));
 
                 lock (stateLock)
@@ -71,7 +85,10 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
                     output = nextOutput;
                     analyzer = nextAnalyzer;
                     sampleRate = reader.WaveFormat.SampleRate;
-                    TrackName = Path.GetFileName(path);
+                    TrackPath = path;
+                    TrackName = Path.GetFileNameWithoutExtension(path);
+                    playbackActiveSession = false;
+                    ResetHardwareClockLocked();
                     nextReader = null;
                     nextOutput = null;
                 }
@@ -92,9 +109,13 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
                                   (reader.TotalTime > TimeSpan.Zero && reader.CurrentTime >= reader.TotalTime - TimeSpan.FromMilliseconds(150));
                 if (output.PlaybackState == PlaybackState.Stopped && reachedEnd)
                 {
+                    output.Stop();
                     reader.CurrentTime = TimeSpan.Zero;
                     analyzer.Reset();
+                    ResetHardwareClockLocked();
                 }
+                lastHwTimestampSeconds = playbackClock.Elapsed.TotalSeconds;
+                playbackActiveSession = true;
                 output.Play();
             }
         }
@@ -103,6 +124,7 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
         {
             lock (stateLock)
             {
+                playbackActiveSession = false;
                 if (output != null && output.PlaybackState == PlaybackState.Playing)
                     output.Pause();
             }
@@ -112,10 +134,32 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
         {
             lock (stateLock)
             {
+                playbackActiveSession = false;
                 if (output == null || reader == null) return;
                 output.Stop();
                 reader.CurrentTime = TimeSpan.Zero;
                 analyzer.Reset();
+                ResetHardwareClockLocked();
+            }
+        }
+
+        public bool ConsumeTrackCompleted()
+        {
+            lock (stateLock)
+            {
+                if (!playbackActiveSession || output == null || reader == null)
+                    return false;
+
+                if (output.PlaybackState != PlaybackState.Stopped)
+                    return false;
+
+                bool reachedEnd = reader.Position >= reader.Length ||
+                                  (reader.TotalTime > TimeSpan.Zero && reader.CurrentTime >= reader.TotalTime - TimeSpan.FromMilliseconds(250));
+                if (!reachedEnd)
+                    return false;
+
+                playbackActiveSession = false;
+                return true;
             }
         }
 
@@ -131,7 +175,12 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
                 TimeSpan target = TimeSpan.FromMilliseconds(clamped * maxSafe.TotalMilliseconds);
                 reader.CurrentTime = target;
                 if (output == null || output.PlaybackState != PlaybackState.Playing)
+                {
+                    if (output != null && output.PlaybackState == PlaybackState.Paused)
+                        output.Stop();
                     analyzer.Reset();
+                    ResetHardwareClockLocked();
+                }
             }
         }
 
@@ -154,8 +203,68 @@ namespace PROYECTO_REPRODUCTOR_MUSICAL.Modelos
                 TimeSpan position = reader == null ? TimeSpan.Zero : reader.CurrentTime;
                 TimeSpan duration = reader == null ? TimeSpan.Zero : reader.TotalTime;
                 bool playing = output != null && output.PlaybackState == PlaybackState.Playing;
-                return analyzer.Snapshot(sampleRate, position, duration, playing);
+                long? playedFrames = GetEstimatedPlayedFramesLocked(playing);
+                return analyzer.Snapshot(sampleRate, position, duration, playing, playedFrames);
             }
+        }
+
+        private void ResetHardwareClockLocked()
+        {
+            long rawHw = GetHardwarePlayedFramesLocked();
+            hwPositionOffsetFrames = rawHw > 0 ? rawHw : 0;
+            lastHwFrames = 0;
+            lastHwTimestampSeconds = playbackClock.Elapsed.TotalSeconds;
+            hasHwAnchor = false;
+        }
+
+        private long GetHardwarePlayedFramesLocked()
+        {
+            if (output == null || output.OutputWaveFormat == null || output.OutputWaveFormat.BlockAlign <= 0)
+                return -1;
+            try
+            {
+                long bytesPlayed = output.GetPosition();
+                return bytesPlayed < 0 ? -1 : bytesPlayed / output.OutputWaveFormat.BlockAlign;
+            }
+            catch
+            {
+                return -1;
+            }
+        }
+
+        private long? GetEstimatedPlayedFramesLocked(bool playing)
+        {
+            if (output == null || sampleRate <= 0)
+                return null;
+
+            long rawHw = GetHardwarePlayedFramesLocked();
+            if (rawHw < 0)
+                return null;
+
+            if (rawHw < hwPositionOffsetFrames)
+                hwPositionOffsetFrames = rawHw;
+
+            long relHw = rawHw - hwPositionOffsetFrames;
+            double now = playbackClock.Elapsed.TotalSeconds;
+
+            if (!playing)
+            {
+                lastHwFrames = relHw;
+                lastHwTimestampSeconds = now;
+                hasHwAnchor = true;
+                return relHw;
+            }
+
+            if (!hasHwAnchor || relHw != lastHwFrames)
+            {
+                lastHwFrames = relHw;
+                lastHwTimestampSeconds = now;
+                hasHwAnchor = true;
+            }
+
+            // Interpolación fina por Stopwatch entre reportes del dispositivo de audio (máximo 40 ms para evitar deriva)
+            double elapsed = Math.Max(0.0, Math.Min(0.04, now - lastHwTimestampSeconds));
+            return lastHwFrames + (long)(elapsed * sampleRate);
         }
 
         private void EnsureLoadedLocked()
